@@ -1,0 +1,22 @@
+{
+    "name": "leeway-workspace",
+    "private": true,
+    "version": "1.0.0",
+    "description": "LeeWay: Track your work _the Lee Way_",
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "scripts": {
+        "format": "prettier --write .",
+        "lint": "prettier --check .",
+        "app": "npm run start -w leeway-app",
+        "sb:start": "supabase start",
+        "sb:stop": "supabase stop",
+        "sb:types": "supabase gen types typescript --local > ./packages/common/src/database.types.ts"
+    },
+    "devDependencies": {
+        "prettier": "^3.10.2",
+        "supabase": "^3.5.0"
+    }
+}
