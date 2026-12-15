@@ -28,7 +28,206 @@ export type Database = {
     };
     public: {
         Tables: {
-            [_ in never]: never;
+            customers: {
+                Row: {
+                    created_at: string;
+                    description: string | null;
+                    id: string;
+                    name: string;
+                    org_id: string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    created_at?: string;
+                    description?: string | null;
+                    id?: string;
+                    name: string;
+                    org_id: string;
+                };
+                Update: {
+                    created_at?: string;
+                    description?: string | null;
+                    id?: string;
+                    name?: string;
+                    org_id?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'customers_org_id_fkey';
+                        columns: ['org_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'organizations';
+                        referencedColumns: ['id'];
+                    }
+                ];
+            };
+            jobs: {
+                Row: {
+                    client_address: string;
+                    closed_at: string | null;
+                    closed_by: string | null;
+                    created_at: string;
+                    created_by: string;
+                    customer_id: string;
+                    description: string;
+                    id: string;
+                    job_number: number | null;
+                    org_id: string;
+                    revision: number;
+                    state: Database['public']['Enums']['job_state'];
+                };
+                ComputedFields: never;
+                Insert: {
+                    client_address: string;
+                    closed_at?: string | null;
+                    closed_by?: string | null;
+                    created_at?: string;
+                    created_by: string;
+                    customer_id: string;
+                    description: string;
+                    id?: string;
+                    job_number?: number | null;
+                    org_id: string;
+                    revision?: number;
+                    state?: Database['public']['Enums']['job_state'];
+                };
+                Update: {
+                    client_address?: string;
+                    closed_at?: string | null;
+                    closed_by?: string | null;
+                    created_at?: string;
+                    created_by?: string;
+                    customer_id?: string;
+                    description?: string;
+                    id?: string;
+                    job_number?: number | null;
+                    org_id?: string;
+                    revision?: number;
+                    state?: Database['public']['Enums']['job_state'];
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'jobs_closed_by_fkey';
+                        columns: ['closed_by'];
+                        isOneToOne: false;
+                        referencedRelation: 'profiles';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'jobs_created_by_fkey';
+                        columns: ['created_by'];
+                        isOneToOne: false;
+                        referencedRelation: 'profiles';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'jobs_customer_id_fkey';
+                        columns: ['customer_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'customers';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'jobs_org_id_fkey';
+                        columns: ['org_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'organizations';
+                        referencedColumns: ['id'];
+                    }
+                ];
+            };
+            organizations: {
+                Row: {
+                    created_at: string;
+                    id: string;
+                    name: string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    created_at?: string;
+                    id?: string;
+                    name: string;
+                };
+                Update: {
+                    created_at?: string;
+                    id?: string;
+                    name?: string;
+                };
+                Relationships: [];
+            };
+            profiles: {
+                Row: {
+                    created_at: string;
+                    id: string;
+                    name: string;
+                    org_id: string;
+                    role: Database['public']['Enums']['profile_role'];
+                };
+                ComputedFields: never;
+                Insert: {
+                    created_at?: string;
+                    id: string;
+                    name: string;
+                    org_id: string;
+                    role: Database['public']['Enums']['profile_role'];
+                };
+                Update: {
+                    created_at?: string;
+                    id?: string;
+                    name?: string;
+                    org_id?: string;
+                    role?: Database['public']['Enums']['profile_role'];
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'profiles_org_id_fkey';
+                        columns: ['org_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'organizations';
+                        referencedColumns: ['id'];
+                    }
+                ];
+            };
+            tasks: {
+                Row: {
+                    created_at: string;
+                    created_by: string;
+                    description: string;
+                    id: string;
+                    job_id: string;
+                };
+                ComputedFields: never;
+                Insert: {
+                    created_at?: string;
+                    created_by: string;
+                    description: string;
+                    id?: string;
+                    job_id: string;
+                };
+                Update: {
+                    created_at?: string;
+                    created_by?: string;
+                    description?: string;
+                    id?: string;
+                    job_id?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'tasks_created_by_fkey';
+                        columns: ['created_by'];
+                        isOneToOne: false;
+                        referencedRelation: 'profiles';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'tasks_job_id_fkey';
+                        columns: ['job_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'jobs';
+                        referencedColumns: ['id'];
+                    }
+                ];
+            };
         };
         Views: {
             [_ in never]: never;
@@ -37,7 +236,8 @@ export type Database = {
             [_ in never]: never;
         };
         Enums: {
-            [_ in never]: never;
+            job_state: 'new' | 'open' | 'closed';
+            profile_role: 'owner' | 'worker';
         };
         CompositeTypes: {
             [_ in never]: never;
@@ -153,6 +353,9 @@ export const Constants = {
         Enums: {}
     },
     public: {
-        Enums: {}
+        Enums: {
+            job_state: ['new', 'open', 'closed'],
+            profile_role: ['owner', 'worker']
+        }
     }
 } as const;
