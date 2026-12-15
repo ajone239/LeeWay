@@ -13,6 +13,10 @@
         "app": "npm run start -w leeway-app",
         "sb:start": "supabase start",
         "sb:stop": "supabase stop",
+        "sb:status": "supabase status",
+        "db:reset": "supabase db reset",
+        "db:test": "supabase db test",
+        "db:sync": "supabase db schema declarative sync",
         "sb:types": "supabase gen types typescript --local > ./packages/common/src/database.types.ts"
     },
     "devDependencies": {

@@ -1,5 +1,5 @@
-import { whoDaBest } from "@leeway/common";
-import { Text, View, StyleSheet } from "react-native";
+import { whoDaBest } from '@leeway/common';
+import { Text, View, StyleSheet } from 'react-native';
 
 export default function Index() {
     return (
@@ -13,7 +13,7 @@ export default function Index() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-    },
+        alignItems: 'center',
+        justifyContent: 'center'
+    }
 });
