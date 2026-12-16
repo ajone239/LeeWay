@@ -1,15 +1,15 @@
-import { Button } from '@expo/ui';
+import { useCommonStyles } from '@/hooks/use-common-styles';
 import { whoDaBest } from '@leeway/common';
-import { Text, View, StyleSheet } from 'react-native';
+import { Button, Text } from '@rneui/themed';
+import { View, StyleSheet } from 'react-native';
 
 export default function Open() {
+    const common = useCommonStyles();
     return (
-        <View style={styles.container}>
+        <View style={[common.screen, styles.container]}>
             <Text>who da best -&gt; {whoDaBest()}</Text>
-            <Button onPress={() => alert("wtf")}>
-                <Text>
-                    Press Me!
-                </Text>
+            <Button onPress={() => alert('wtf')}>
+                Press Me!
             </Button>
         </View>
     );
@@ -17,7 +17,6 @@ export default function Open() {
 
 const styles = StyleSheet.create({
     container: {
-        flex: 1,
         alignItems: 'center',
         justifyContent: 'center'
     }
