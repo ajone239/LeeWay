@@ -1,11 +1,16 @@
+import { Button } from '@expo/ui';
 import { whoDaBest } from '@leeway/common';
 import { Text, View, StyleSheet } from 'react-native';
 
-export default function Index() {
+export default function Open() {
     return (
         <View style={styles.container}>
-            <Text>Edit src/app/index.tsx to edit this screen.</Text>
             <Text>who da best -&gt; {whoDaBest()}</Text>
+            <Button onPress={() => alert("wtf")}>
+                <Text>
+                    Press Me!
+                </Text>
+            </Button>
         </View>
     );
 }
