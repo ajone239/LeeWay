@@ -1,13 +1,17 @@
+import { useCommonStyles } from '@/hooks/use-common-styles';
+import { Text, useTheme } from '@rneui/themed';
 import { Link, Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 export default function NotFoundScreen() {
+    const common = useCommonStyles();
+    const { theme } = useTheme();
     return (
         <>
             <Stack.Screen options={{ title: 'Oops!' }} />
-            <View style={styles.container}>
-                This screen doesn't exist.
-                <Link href="/" style={styles.link}>
+            <View style={[common.screen, styles.container]}>
+                <Text>This screen doesnt exist.</Text>
+                <Link href="/" style={[styles.link, { color: theme.colors.primary }]}>
                     Go to home screen!
                 </Link>
             </View>
@@ -17,13 +21,12 @@ export default function NotFoundScreen() {
 
 const styles = StyleSheet.create({
     container: {
-        flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 20,
+        padding: 20
     },
     link: {
         marginTop: 15,
-        paddingVertical: 15,
-    },
+        paddingVertical: 15
+    }
 });

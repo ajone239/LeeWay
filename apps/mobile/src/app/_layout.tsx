@@ -1,6 +1,10 @@
 import { useAuthContext } from '@/hooks/use-auth-context';
 import AuthProvider from '@/providers/auth-provider';
-import { Stack } from 'expo-router';
+import { makeNavTheme, makeTheme } from '@/constants/theme';
+import { ThemeProvider } from '@rneui/themed';
+import { Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
+import { useMemo } from 'react';
+import { useColorScheme } from 'react-native';
 
 export function RootNavigator() {
     const { isLoggedIn } = useAuthContext();
@@ -13,15 +17,24 @@ export function RootNavigator() {
             <Stack.Protected guard={!isLoggedIn}>
                 <Stack.Screen name="login" options={{ headerShown: false }} />
             </Stack.Protected>
-            <Stack.Screen name='+not-found' />
+            <Stack.Screen name="+not-found" />
         </Stack>
     );
 }
 
 export default function RootLayout() {
+    const scheme = useColorScheme();
+    const mode = scheme === 'dark' ? 'dark' : 'light';
+    const theme = useMemo(() => makeTheme(mode), [mode]);
+    const navTheme = useMemo(() => makeNavTheme(mode), [mode]);
+
     return (
-        <AuthProvider>
-            <RootNavigator />
-        </AuthProvider>
+        <ThemeProvider theme={theme}>
+            <NavThemeProvider value={navTheme}>
+                <AuthProvider>
+                    <RootNavigator />
+                </AuthProvider>
+            </NavThemeProvider>
+        </ThemeProvider>
     );
 }

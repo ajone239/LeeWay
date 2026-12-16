@@ -1,5 +1,5 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router';
 
 export default function TabsLayout() {
     return (
@@ -8,33 +8,39 @@ export default function TabsLayout() {
                 name="closed"
                 options={{
                     title: 'Archive',
-                    tabBarIcon: ({ focused }) => (
+                    tabBarIcon: ({ focused, color }) => (
                         <Ionicons
                             name={focused ? 'file-tray-full' : 'file-tray-outline'}
-                            size={24} />
-                    ),
+                            color={color as string}
+                            size={24}
+                        />
+                    )
                 }}
             />
             <Tabs.Screen
                 name="index"
                 options={{
                     title: 'Open',
-                    tabBarIcon: ({ focused }) => (
+                    tabBarIcon: ({ focused, color }) => (
                         <Ionicons
                             name={focused ? 'document-text' : 'document-outline'}
-                            size={24} />
-                    ),
+                            color={color as string}
+                            size={24}
+                        />
+                    )
                 }}
             />
             <Tabs.Screen
                 name="about"
                 options={{
                     title: 'About',
-                    tabBarIcon: ({ focused }) => (
+                    tabBarIcon: ({ focused, color }) => (
                         <Ionicons
                             name={focused ? 'information-circle' : 'information-circle-outline'}
-                            size={24} />
-                    ),
+                            color={color as string}
+                            size={24}
+                        />
+                    )
                 }}
             />
         </Tabs>
