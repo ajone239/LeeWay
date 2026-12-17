@@ -101,7 +101,7 @@ export const makeTheme = (mode: ThemeMode) =>
             Button: {
                 radius: radius.sm,
                 titleStyle: { fontWeight: '600', fontSize: 16 },
-                buttonStyle: { paddingVertical: 12, paddingHorizontal: 16 }
+                buttonStyle: { margin: 3, paddingVertical: 12, paddingHorizontal: 16 }
             },
             Input: (_props, theme) => ({
                 containerStyle: { paddingHorizontal: 0 },
