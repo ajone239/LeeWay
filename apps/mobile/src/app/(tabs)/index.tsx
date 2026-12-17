@@ -8,9 +8,7 @@ export default function Open() {
     return (
         <View style={[common.screen, styles.container]}>
             <Text>who da best -&gt; {whoDaBest()}</Text>
-            <Button onPress={() => alert('wtf')}>
-                Press Me!
-            </Button>
+            <Button onPress={() => alert('wtf')}>Press Me!</Button>
         </View>
     );
 }

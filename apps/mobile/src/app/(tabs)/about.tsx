@@ -9,9 +9,7 @@ export default function About() {
     return (
         <View style={[common.screen, styles.container]}>
             <Text>About holder</Text>
-            <Button onPress={() => logOut()}>
-                Log Out!
-            </Button>
+            <Button onPress={() => logOut()}>Log Out!</Button>
         </View>
     );
 }
