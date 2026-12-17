@@ -8,9 +8,7 @@ export default function Login() {
     const common = useCommonStyles();
     return (
         <View style={[common.screen, styles.container]}>
-            <Button onPress={() => logIn()}>
-                Log in!
-            </Button>
+            <Button onPress={() => logIn()}>Log in!</Button>
         </View>
     );
 }
