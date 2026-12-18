@@ -1,9 +1,9 @@
 import { createMMKV } from 'react-native-mmkv';
-import { createJSONStorage, StateStorage } from 'zustand/middleware';
+import { createJSONStorage } from 'zustand/middleware';
 
 export type Middleware = [['zustand/persist', unknown]];
 
-const createPersistAdapter = (): StateStorage => {
+const createPersistAdapter = () => {
     let storage;
     try {
         storage = createMMKV({ id: 'leeway-persist-store' });
@@ -15,8 +15,11 @@ const createPersistAdapter = (): StateStorage => {
     return {
         getItem: (name: string) => storage.getString(name) ?? null,
         setItem: (name: string, value: string) => storage.set(name, value),
-        removeItem: (name: string) => storage.remove(name)
+        removeItem: (name: string) => {
+            storage.remove(name);
+        }
     };
 };
 
-export const sharedStorage = createJSONStorage(() => createPersistAdapter());
+export const sharedPersist = createPersistAdapter();
+export const sharedStorage = createJSONStorage(() => sharedPersist);
