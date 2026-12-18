@@ -1,0 +1,31 @@
+import { createClient } from '@supabase/supabase-js';
+import { sharedPersist } from './persist';
+import { Database } from '@leeway/common';
+import { AppState } from 'react-native';
+
+function requireEnv(name: string, value: string | undefined): string {
+    if (!value) {
+        throw new Error(`Missing env var ${name}; set it in apps/mobile/.env`);
+    }
+    return value;
+}
+
+const SUPABASE_URL = requireEnv('EXPO_PUBLIC_SUPABASE_URL', process.env.EXPO_PUBLIC_SUPABASE_URL);
+const SUPABASE_PUBLISHABLE_KEY = requireEnv(
+    'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+    process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+);
+
+export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: {
+        storage: sharedPersist,
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false
+    }
+});
+
+AppState.addEventListener('change', (state) => {
+    if (state === 'active') supabase.auth.startAutoRefresh();
+    else supabase.auth.stopAutoRefresh();
+});

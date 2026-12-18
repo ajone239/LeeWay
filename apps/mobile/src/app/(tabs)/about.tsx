@@ -1,22 +1,71 @@
+import SignOutButton from '@/components/sign-out-button';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCommonStyles } from '@/hooks/use-common-styles';
-import { Button, Text } from '@rneui/themed';
-import { View, StyleSheet } from 'react-native';
+import { Card, Divider, makeStyles, Text } from '@rneui/themed';
+import { StyleSheet, View } from 'react-native';
 
-export default function About() {
-    const { logOut } = useAuthContext();
-    const common = useCommonStyles();
+function Row({ label, value }: { label: string; value?: string | null }) {
+    const themed = useThemedStyles();
     return (
-        <View style={[common.screen, styles.container]}>
-            <Text>About holder</Text>
-            <Button onPress={() => logOut()}>Log Out!</Button>
+        <View style={styles.row}>
+            <Text style={themed.label}>{label}</Text>
+            <Text style={styles.value}>{value ?? '—'}</Text>
         </View>
     );
 }
 
+export default function About() {
+    const { profile, org } = useAuthContext();
+    const common = useCommonStyles();
+
+    const createdAt = profile?.created_at
+        ? new Date(profile.created_at).toLocaleDateString()
+        : null;
+
+    return (
+        <View style={[common.screen, styles.container]}>
+            <Card>
+                <Card.Title>Profile</Card.Title>
+                <Card.Divider width={1} />
+                <Row label="Name" value={profile?.name} />
+                <Row label="Role" value={profile?.role} />
+                <Row label="Profile ID" value={profile?.id} />
+                <Row label="Joined" value={createdAt} />
+                <Card.Divider width={1} style={{ marginVertical: 8 }} />
+                <Row label="Organization" value={org?.name} />
+                <Row label="Org ID" value={profile?.org_id} />
+            </Card>
+
+            <View style={styles.footer}>
+                <SignOutButton />
+            </View>
+        </View>
+    );
+}
+
+const useThemedStyles = makeStyles((theme) => ({
+    label: {
+        color: theme.colors.grey2
+    }
+}));
+
 const styles = StyleSheet.create({
     container: {
-        alignItems: 'center',
         justifyContent: 'center'
+    },
+    row: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 12,
+        paddingVertical: 6
+    },
+    value: {
+        flexShrink: 1,
+        textAlign: 'right',
+        fontWeight: '500'
+    },
+    footer: {
+        marginHorizontal: 15,
+        marginTop: 12
     }
 });

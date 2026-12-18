@@ -5,6 +5,7 @@ import { ThemeProvider } from '@rneui/themed';
 import { Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
+import { SplashScreenController } from '@/components/splash-screen-controller';
 
 export function RootNavigator() {
     const { isLoggedIn } = useAuthContext();
@@ -32,6 +33,7 @@ export default function RootLayout() {
         <ThemeProvider theme={theme}>
             <NavThemeProvider value={navTheme}>
                 <AuthProvider>
+                    <SplashScreenController />
                     <RootNavigator />
                 </AuthProvider>
             </NavThemeProvider>
