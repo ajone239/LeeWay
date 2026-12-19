@@ -1,41 +1,31 @@
-import { useCommonStyles } from '@/hooks/use-common-styles';
-import { useCounterStore } from '@/store/counter';
-import { whoDaBest } from '@leeway/common';
-import { Button, Text } from '@rneui/themed';
-import { View, StyleSheet } from 'react-native';
+import { JobList } from '@/components/job-list';
+import { supabase } from '@/store/supabase';
+import type { Job } from '@leeway/common';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 export default function Open() {
-    const common = useCommonStyles();
+    const [jobs, setJobs] = useState<Job[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
 
-    const count = useCounterStore((s) => s.count);
-    const increment = useCounterStore((s) => s.increment);
-    const decrement = useCounterStore((s) => s.decrement);
-    const reset = useCounterStore((s) => s.reset);
+    const load = useCallback(async () => {
+        setLoading(true);
+        const { data, error } = await supabase
+            .from('jobs')
+            .select('*')
+            .in('state', ['new', 'open'])
+            .order('created_at', { ascending: false });
+        setError(error?.message ?? '');
+        setJobs(data ?? []);
+        setLoading(false);
+    }, []);
 
-    return (
-        <View style={[common.screen, styles.container]}>
-            <View style={styles.container}>
-                <Text>{count}</Text>
-                <View style={styles.buttonContainer}>
-                    <Button onPress={() => increment()}>+</Button>
-                    <Button onPress={() => decrement()}>-</Button>
-                </View>
-            </View>
-            <Text>who da best -&gt; {whoDaBest()}</Text>
-            <Button onPress={() => reset()}>Press Me!</Button>
-        </View>
+    useFocusEffect(
+        useCallback(() => {
+            load();
+        }, [load])
     );
-}
 
-const styles = StyleSheet.create({
-    container: {
-        alignItems: 'center',
-        justifyContent: 'center'
-    },
-    buttonContainer: {
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center'
-    }
-});
+    return <JobList jobs={jobs} loading={loading} error={error} onRefresh={load} />;
+}
