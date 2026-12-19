@@ -39,9 +39,11 @@ Use `set local role anon;` (no claims) to check anon sees nothing.
 
 ```bash
 ANON=<anon key>
-TOKEN=$(curl -s 'http://127.0.0.1:54321/auth/v1/token?grant_type=password' \
-  -H "apikey: $ANON" -H 'Content-Type: application/json' \
-  -d '{"email":"alpha.worker@test.local","password":"password123"}' | jq -r .access_token)
+curl -s 'http://127.0.0.1:54321/auth/v1/token?grant_type=password' \
+     -H "apikey: $ANON" -H 'Content-Type: application/json' \
+     -d '{"email":"alpha.worker@test.local","password":"password123"}' | \
+     jq -r .access_token | \
+     read TOKEN
 
 curl -s 'http://127.0.0.1:54321/rest/v1/profiles?select=*' \
   -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN"
