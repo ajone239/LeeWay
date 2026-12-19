@@ -5,9 +5,10 @@ export default function TabsLayout() {
     return (
         <Tabs>
             <Tabs.Screen
-                name="closed"
+                name="(closed)"
                 options={{
                     title: 'Archive',
+                    headerShown: false,
                     tabBarIcon: ({ focused, color }) => (
                         <Ionicons
                             name={focused ? 'file-tray-full' : 'file-tray-outline'}
@@ -18,9 +19,10 @@ export default function TabsLayout() {
                 }}
             />
             <Tabs.Screen
-                name="index"
+                name="(open)"
                 options={{
                     title: 'Open',
+                    headerShown: false,
                     tabBarIcon: ({ focused, color }) => (
                         <Ionicons
                             name={focused ? 'document-text' : 'document-outline'}

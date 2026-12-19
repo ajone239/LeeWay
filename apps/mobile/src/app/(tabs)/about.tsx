@@ -1,9 +1,12 @@
 import SignOutButton from '@/components/sign-out-button';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCommonStyles } from '@/hooks/use-common-styles';
-import { Button, Card, makeStyles, Text } from '@rneui/themed';
+import { supabase } from '@/store/supabase';
+import type { Customer } from '@leeway/common';
+import { Button, Card, Divider, makeStyles, Text } from '@rneui/themed';
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
-import { Linking, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 const ISSUE_URL = 'https://github.com/ajone239/LeeWay/issues/new?template=Blank+issue';
 
@@ -24,16 +27,55 @@ function Row({ label, value }: { label: string; value?: string | null }) {
     );
 }
 
+function CustomerRow({ customer, last }: { customer: Customer; last: boolean }) {
+    const createdAt = new Date(customer.created_at).toLocaleDateString();
+
+    return (
+        <View>
+            <Row label="Name" value={customer.name} />
+            <Row label="Joined" value={createdAt} />
+            {!!customer.description?.length && (
+                <Text style={styles.desc}>{customer.description}</Text>
+            )}
+            {!last && <Divider width={1} />}
+        </View>
+    );
+}
+
 export default function About() {
     const { profile, org } = useAuthContext();
     const common = useCommonStyles();
+
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const [customers, setCustomers] = useState<Customer[]>([]);
 
     const createdAt = profile?.created_at
         ? new Date(profile.created_at).toLocaleDateString()
         : null;
 
+    useEffect(() => {
+        let stale = false;
+        const fetchCust = async () => {
+            setLoading(true);
+            const { data, error } = await supabase.from('customers').select('*');
+            if (stale) {
+                setLoading(false);
+                return;
+            }
+
+            if (error) setError(error.message);
+            setCustomers(data ?? []);
+            setLoading(false);
+        };
+        fetchCust();
+        return () => {
+            stale = true;
+        };
+    }, []);
+
     return (
-        <View style={[common.screen, styles.container]}>
+        <ScrollView style={common.screen}>
             <Card>
                 <Card.Title>Profile</Card.Title>
                 <Card.Divider width={1} />
@@ -44,6 +86,29 @@ export default function About() {
                 <Card.Divider width={1} style={{ marginVertical: 8 }} />
                 <Row label="Organization" value={org?.name} />
                 <Row label="Org ID" value={profile?.org_id} />
+                <SignOutButton />
+            </Card>
+
+            <Card>
+                <Card.Title>Customers</Card.Title>
+                <Card.Divider width={1} />
+                {loading ? (
+                    <View style={styles.center}>
+                        <Text>Loading...</Text>
+                    </View>
+                ) : !!error ? (
+                    <View style={styles.center}>
+                        <Text>Error: {error}</Text>
+                    </View>
+                ) : !customers.length ? (
+                    <View style={styles.center}>
+                        <Text>No Customers :(</Text>
+                    </View>
+                ) : (
+                    customers.map((customer, i) => (
+                        <CustomerRow key={i} customer={customer} last={i == customers.length - 1} />
+                    ))
+                )}
             </Card>
 
             <Card>
@@ -57,11 +122,7 @@ export default function About() {
                     containerStyle={styles.issueButton}
                 />
             </Card>
-
-            <View style={styles.footer}>
-                <SignOutButton />
-            </View>
-        </View>
+        </ScrollView>
     );
 }
 
@@ -72,8 +133,11 @@ const useThemedStyles = makeStyles((theme) => ({
 }));
 
 const styles = StyleSheet.create({
-    container: {
-        justifyContent: 'center'
+    center: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16
     },
     row: {
         flexDirection: 'row',
@@ -89,8 +153,8 @@ const styles = StyleSheet.create({
     issueButton: {
         marginTop: 8
     },
-    footer: {
-        marginHorizontal: 15,
-        marginTop: 12
+    desc: {
+        margin: 8,
+        fontStyle: 'italic'
     }
 });

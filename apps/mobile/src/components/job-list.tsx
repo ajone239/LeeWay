@@ -1,7 +1,6 @@
 import { useCommonStyles } from '@/hooks/use-common-styles';
 import type { Job, JobState } from '@leeway/common';
 import { Badge, ListItem, Text } from '@rneui/themed';
-import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
 type JobListProps = {
@@ -9,6 +8,7 @@ type JobListProps = {
     loading?: boolean;
     error?: string;
     onRefresh?: () => void;
+    onPressJob: (job: Job) => void;
 };
 
 const stateBadge: Record<JobState, 'primary' | 'warning' | 'success'> = {
@@ -21,14 +21,11 @@ export function formatDate(iso: string | null): string {
     return iso ? new Date(iso).toLocaleDateString() : '';
 }
 
-function JobRow({ job }: { job: Job }) {
+function JobRow({ job, onPress }: { job: Job; onPress: (job: Job) => void }) {
     const date = job.state === 'closed' ? job.closed_at : job.created_at;
 
     return (
-        <ListItem
-            bottomDivider
-            onPress={() => router.push({ pathname: '/job/[id]', params: { id: job.id } })}
-        >
+        <ListItem bottomDivider onPress={() => onPress(job)}>
             <ListItem.Content>
                 <ListItem.Title>
                     #{job.job_number} · {job.client_address}
@@ -44,7 +41,7 @@ function JobRow({ job }: { job: Job }) {
     );
 }
 
-export function JobList({ jobs, loading = false, error, onRefresh }: JobListProps) {
+export function JobList({ jobs, loading = false, error, onRefresh, onPressJob }: JobListProps) {
     const common = useCommonStyles();
 
     if (error) {
@@ -66,9 +63,10 @@ export function JobList({ jobs, loading = false, error, onRefresh }: JobListProp
     return (
         <FlatList
             style={common.screen}
+            contentInsetAdjustmentBehavior="automatic"
             data={jobs}
             keyExtractor={(job) => job.id}
-            renderItem={({ item }) => <JobRow job={item} />}
+            renderItem={({ item }) => <JobRow job={item} onPress={onPressJob} />}
             refreshing={loading}
             onRefresh={onRefresh}
             ListEmptyComponent={
