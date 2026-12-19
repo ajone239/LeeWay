@@ -1,8 +1,18 @@
 import SignOutButton from '@/components/sign-out-button';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCommonStyles } from '@/hooks/use-common-styles';
-import { Card, Divider, makeStyles, Text } from '@rneui/themed';
-import { StyleSheet, View } from 'react-native';
+import { Button, Card, makeStyles, Text } from '@rneui/themed';
+import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
+import { Linking, StyleSheet, View } from 'react-native';
+
+const ISSUE_URL = 'https://github.com/ajone239/LeeWay/issues/new?template=Blank+issue';
+
+// Both are null on web.
+const appVersion = nativeApplicationVersion
+    ? `${nativeApplicationVersion}.${nativeBuildVersion}`
+    : null;
+
+const openIssueSubmit = () => Linking.openURL(ISSUE_URL);
 
 function Row({ label, value }: { label: string; value?: string | null }) {
     const themed = useThemedStyles();
@@ -36,6 +46,18 @@ export default function About() {
                 <Row label="Org ID" value={profile?.org_id} />
             </Card>
 
+            <Card>
+                <Card.Title>App Info</Card.Title>
+                <Card.Divider width={1} />
+                <Row label="Version" value={appVersion} />
+                <Button
+                    type="outline"
+                    title="Report a bug or issue"
+                    onPress={openIssueSubmit}
+                    containerStyle={styles.issueButton}
+                />
+            </Card>
+
             <View style={styles.footer}>
                 <SignOutButton />
             </View>
@@ -63,6 +85,9 @@ const styles = StyleSheet.create({
         flexShrink: 1,
         textAlign: 'right',
         fontWeight: '500'
+    },
+    issueButton: {
+        marginTop: 8
     },
     footer: {
         marginHorizontal: 15,
