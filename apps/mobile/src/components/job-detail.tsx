@@ -1,8 +1,17 @@
-import type { JobDetailData } from '@/app/job/[id]';
 import { formatDate } from '@/components/job-list';
 import { useCommonStyles } from '@/hooks/use-common-styles';
+import type { JobDetailData } from '@/hooks/use-job-detail';
 import { Badge, ListItem, Text } from '@rneui/themed';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Stack } from 'expo-router';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+
+type JobDetailProps = {
+    job: JobDetailData | null;
+    error?: string;
+    /** Route-specific actions, rendered under the header. */
+    actions?: ReactNode;
+};
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
     if (!value) return null;
@@ -14,15 +23,32 @@ function Field({ label, value }: { label: string; value: string | null | undefin
     );
 }
 
-export function JobDetail({ job }: { job: JobDetailData }) {
+export function JobDetail({ job, error, actions }: JobDetailProps) {
     const common = useCommonStyles();
+    const title = job ? `Job #${job.job_number}` : 'Job';
+
+    if (error || !job) {
+        return (
+            <View style={[common.screen, styles.center]}>
+                <Stack.Screen options={{ title }} />
+                {error ? <Text style={common.errorText}>{error}</Text> : <ActivityIndicator />}
+            </View>
+        );
+    }
 
     return (
-        <ScrollView style={common.screen} contentContainerStyle={styles.content}>
+        <ScrollView
+            style={common.screen}
+            contentContainerStyle={styles.content}
+            contentInsetAdjustmentBehavior="automatic"
+        >
+            <Stack.Screen options={{ title }} />
             <View style={styles.header}>
                 <Text h4>{job.client_address}</Text>
                 <Badge value={job.state} />
             </View>
+
+            {actions}
 
             <Field label="Description" value={job.description} />
             <Field label="Customer" value={job.customer?.name} />
@@ -52,6 +78,12 @@ export function JobDetail({ job }: { job: JobDetailData }) {
 }
 
 const styles = StyleSheet.create({
+    center: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16
+    },
     content: {
         padding: 16,
         gap: 12
