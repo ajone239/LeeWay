@@ -1,19 +1,31 @@
-import { useCommonStyles } from '@/hooks/use-common-styles';
-import { Text } from '@rneui/themed';
-import { StyleSheet, View } from 'react-native';
+import { JobList } from '@/components/job-list';
+import { supabase } from '@/store/supabase';
+import type { Job } from '@leeway/common';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 export default function Closed() {
-    const common = useCommonStyles();
-    return (
-        <View style={[common.screen, styles.container]}>
-            <Text>Closed holder</Text>
-        </View>
-    );
-}
+    const [jobs, setJobs] = useState<Job[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
 
-const styles = StyleSheet.create({
-    container: {
-        alignItems: 'center',
-        justifyContent: 'center'
-    }
-});
+    const load = useCallback(async () => {
+        setLoading(true);
+        const { data, error } = await supabase
+            .from('jobs')
+            .select('*')
+            .eq('state', 'closed')
+            .order('closed_at', { ascending: false });
+        setError(error?.message ?? '');
+        setJobs(data ?? []);
+        setLoading(false);
+    }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            load();
+        }, [load])
+    );
+
+    return <JobList jobs={jobs} loading={loading} error={error} onRefresh={load} />;
+}
