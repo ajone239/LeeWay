@@ -7,8 +7,10 @@ type UserState = {
     profile?: Profile;
     org?: Organization;
     customers: Customer[];
+    offlineMode: boolean;
     setInfo: (profile: Profile, org: Organization, customers: Customer[]) => void;
     addCustomers: (customers: Customer[]) => void;
+    setOfflineMode: (isOffline: boolean) => void;
     reset: () => void;
 };
 
@@ -16,6 +18,7 @@ const userCreator: StateCreator<UserState, Middleware> = (set) => ({
     profile: undefined,
     org: undefined,
     customers: [],
+    offlineMode: false,
     setInfo: (profile, org, customers) =>
         set(() => ({
             profile: profile,
@@ -28,18 +31,24 @@ const userCreator: StateCreator<UserState, Middleware> = (set) => ({
             customers.forEach((c) => byId.set(c.id, c));
             return { customers: [...byId.values()] };
         }),
+    setOfflineMode: (isOffline) =>
+        set(() => ({
+            offlineMode: isOffline,
+        })),
     reset: () =>
         set(() => ({
             profile: undefined,
             org: undefined,
-            customers: []
+            customers: [],
+            offlineMode: false,
         }))
 });
 
 const partialize = (s: UserState) => ({
     profile: s.profile,
     org: s.org,
-    customers: s.customers
+    customers: s.customers,
+    offlineMode: s.offlineMode,
 });
 
 export const useUserStore = create<UserState>()(
