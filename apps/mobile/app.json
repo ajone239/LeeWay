@@ -1,61 +1,61 @@
 {
-  "expo": {
-    "name": "leeway",
-    "slug": "leeway",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "leeway",
-    "userInterfaceStyle": "automatic",
-    "ios": {
-      "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.ajones53.leeway",
-      "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
-      }
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.ajones53.leeway"
-    },
-    "web": {
-      "output": "single",
-      "favicon": "./assets/images/favicon.png"
-    },
-    "plugins": [
-      "expo-router",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+    "expo": {
+        "name": "leeway",
+        "slug": "leeway",
+        "version": "1.0.0",
+        "orientation": "portrait",
+        "icon": "./assets/images/icon.png",
+        "scheme": "leeway",
+        "userInterfaceStyle": "automatic",
+        "ios": {
+            "icon": "./assets/expo.icon",
+            "bundleIdentifier": "com.ajones53.leeway",
+            "infoPlist": {
+                "ITSAppUsesNonExemptEncryption": false
+            }
+        },
+        "android": {
+            "adaptiveIcon": {
+                "backgroundColor": "#E6F4FE",
+                "foregroundImage": "./assets/images/android-icon-foreground.png",
+                "backgroundImage": "./assets/images/android-icon-background.png",
+                "monochromeImage": "./assets/images/android-icon-monochrome.png"
+            },
+            "predictiveBackGestureEnabled": false,
+            "package": "com.ajones53.leeway"
+        },
+        "web": {
+            "output": "single",
+            "favicon": "./assets/images/favicon.png"
+        },
+        "plugins": [
+            "expo-router",
+            [
+                "expo-splash-screen",
+                {
+                    "backgroundColor": "#208AEF",
+                    "image": "./assets/images/splash-icon.png",
+                    "imageWidth": 76
+                }
+            ],
+            "expo-secure-store",
+            "@react-native-vector-icons/material-design-icons",
+            "@react-native-vector-icons/material-icons",
+            "@react-native-vector-icons/ionicons"
+        ],
+        "experiments": {
+            "typedRoutes": true,
+            "reactCompiler": true
+        },
+        "extra": {
+            "router": {
+                "asyncRoutes": {
+                    "web": true
+                }
+            },
+            "eas": {
+                "projectId": "7bbd7cff-2a26-4794-9b3d-55d1cac4e807"
+            }
         }
-      ],
-      "expo-secure-store",
-      "@react-native-vector-icons/material-design-icons",
-      "@react-native-vector-icons/material-icons",
-      "@react-native-vector-icons/ionicons"
-    ],
-    "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
-    },
-    "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
-      "eas": {
-        "projectId": "7bbd7cff-2a26-4794-9b3d-55d1cac4e807"
-      }
     }
-  }
 }

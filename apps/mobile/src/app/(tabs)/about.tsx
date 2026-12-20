@@ -75,7 +75,7 @@ export default function About() {
                 ) : (
                     customers.map((customer, i) => (
                         <CustomerRow
-                            key={i}
+                            key={customer.id}
                             customer={customer}
                             last={i == customers?.length - 1}
                         />
