@@ -1,35 +1,34 @@
 import { JobList } from '@/components/job-list';
+import { useJobsStore } from '@/store/job-store';
 import { supabase } from '@/store/supabase';
-import type { Job } from '@leeway/common';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 export default function Closed() {
-    const [jobs, setJobs] = useState<Job[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
+    const addJobs = useJobsStore((s) => s.addJobs);
+    const jobs = useJobsStore((s) => s.jobsById);
+
     const load = useCallback(async () => {
         setLoading(true);
-        const { data, error } = await supabase
-            .from('jobs')
-            .select('*')
-            .eq('state', 'closed')
-            .order('closed_at', { ascending: false });
+        const { data, error } = await supabase.from('jobs').select(`
+                    *,
+                    creator:profiles!jobs_created_by_fkey(name),
+                    tasks(
+                        *,
+                        creator:profiles!tasks_created_by_fkey(name)
+                    )
+                    `);
         setError(error?.message ?? '');
-        setJobs(data ?? []);
+        addJobs(data ?? []);
         setLoading(false);
     }, []);
 
-    useFocusEffect(
-        useCallback(() => {
-            load();
-        }, [load])
-    );
-
     return (
         <JobList
-            jobs={jobs}
+            jobs={Object.values(jobs).filter((j) => j.state == 'closed')}
             loading={loading}
             error={error}
             onRefresh={load}

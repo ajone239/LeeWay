@@ -3,7 +3,8 @@ import { create, StateCreator } from 'zustand';
 import { Middleware, sharedStorage } from './persist';
 import { persist } from 'zustand/middleware';
 
-type LocalJob = Job & { tasks: Task[] };
+type LocalTask = Task & { creator: { name: string } };
+type LocalJob = Job & { tasks: LocalTask[]; creator: { name: string } };
 type IddJobInsert = JobInsert & { id: string };
 
 type JobEdit = {
@@ -43,15 +44,15 @@ const jobsCreator: StateCreator<JobsState, Middleware> = (set) => ({
             s.outbox.some((je) => je.jobId == job.id)
                 ? {}
                 : {
-                    outbox: [
-                        ...s.outbox,
-                        {
-                            jobId: job.id,
-                            jobInsert: job,
-                            taskInserts: []
-                        }
-                    ]
-                }
+                      outbox: [
+                          ...s.outbox,
+                          {
+                              jobId: job.id,
+                              jobInsert: job,
+                              taskInserts: []
+                          }
+                      ]
+                  }
         ),
     queueTask: (task) =>
         set((s) => {

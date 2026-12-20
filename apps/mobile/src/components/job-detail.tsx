@@ -1,13 +1,18 @@
 import { formatDate } from '@/components/job-list';
 import { useCommonStyles } from '@/hooks/use-common-styles';
-import type { JobDetailData } from '@/hooks/use-job-detail';
+import { Customer, Job, Task } from '@leeway/common';
 import { Badge, ListItem, Text } from '@rneui/themed';
 import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
+// TODO(ajone239) this is temprorary
+type LocalTask = Task & { creator: { name: string } };
+type LocalJob = Job & { tasks: LocalTask[]; creator: { name: string } };
+
 type JobDetailProps = {
-    job: JobDetailData | null;
+    job?: LocalJob;
+    customer?: Customer;
     error?: string;
     /** Route-specific actions, rendered under the header. */
     actions?: ReactNode;
@@ -23,7 +28,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
     );
 }
 
-export function JobDetail({ job, error, actions }: JobDetailProps) {
+export function JobDetail({ job, customer, error, actions }: JobDetailProps) {
     const common = useCommonStyles();
     const title = job ? `Job #${job.job_number}` : 'Job';
 
@@ -51,7 +56,7 @@ export function JobDetail({ job, error, actions }: JobDetailProps) {
             {actions}
 
             <Field label="Description" value={job.description} />
-            <Field label="Customer" value={job.customer?.name} />
+            <Field label="Customer" value={customer?.name} />
             <Field label="Created by" value={job.creator?.name} />
             <Field label="Created" value={formatDate(job.created_at)} />
             <Field label="Closed" value={formatDate(job.closed_at)} />

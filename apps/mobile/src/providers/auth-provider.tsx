@@ -2,13 +2,16 @@ import { PropsWithChildren, useEffect, useState } from 'react';
 import { AuthContext } from '@/hooks/use-auth-context';
 import { supabase } from '@/store/supabase';
 import { useUserStore } from '@/store/user-store';
+import { useJobsStore } from '@/store/job-store';
 
 export default function AuthProvider({ children }: PropsWithChildren) {
     const [claims, setClaims] = useState<Record<string, any> | undefined | null>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
+    const resetJobs = useJobsStore((s) => s.reset);
     const resetProfile = useUserStore((s) => s.reset);
     const setInfo = useUserStore((s) => s.setInfo);
+    const setJobs = useJobsStore((s) => s.setJobs);
 
     useEffect(() => {
         const fetchClaims = async () => {
@@ -33,6 +36,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
             if (event === 'SIGNED_OUT') {
                 resetProfile();
+                resetJobs();
             }
 
             const { data } = await supabase.auth.getClaims();
@@ -53,7 +57,22 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
             const { data, error } = await supabase
                 .from('profiles')
-                .select('*, org:organizations(*, customers(*))')
+                .select(
+                    `
+                        *,
+                        org:organizations(
+                            *,
+                            customers(*),
+                            jobs!jobs_org_id_fkey(
+                                *,
+                                creator:profiles!jobs_created_by_fkey(name),
+                                tasks(
+                                    *,
+                                    creator:profiles!tasks_created_by_fkey(name)
+                                )
+                            )
+                        )`
+                )
                 .eq('id', claims.sub)
                 .single();
 
@@ -68,10 +87,11 @@ export default function AuthProvider({ children }: PropsWithChildren) {
             }
 
             const {
-                org: { customers, ...org },
+                org: { customers, jobs, ...org },
                 ...profile
             } = data;
 
+            setJobs(jobs);
             setInfo(profile, org, customers);
         };
 
