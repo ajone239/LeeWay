@@ -1,10 +1,11 @@
 import SignOutButton from '@/components/sign-out-button';
 import { useCommonStyles } from '@/hooks/use-common-styles';
+import { useJobsStore } from '@/store/job-store';
 import { useUserStore } from '@/store/user-store';
 import type { Customer } from '@leeway/common';
-import { Button, Card, Divider, makeStyles, Text } from '@rneui/themed';
+import { Button, Card, Divider, makeStyles, Switch, Text } from '@rneui/themed';
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 const ISSUE_URL = 'https://github.com/ajone239/LeeWay/issues/new?template=Blank+issue';
 
@@ -14,6 +15,18 @@ const appVersion = nativeApplicationVersion
     : null;
 
 const openIssueSubmit = () => Linking.openURL(ISSUE_URL);
+
+function resetAll() {
+    useUserStore.getState().reset();
+    useJobsStore.getState().reset();
+}
+
+function confirmReset() {
+    Alert.alert('Reset', 'Are you sure you want to reset all data??', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Reset', style: 'destructive', onPress: resetAll }
+    ]);
+}
 
 function Row({ label, value }: { label: string; value?: string | null }) {
     const themed = useThemedStyles();
@@ -44,6 +57,9 @@ export default function About() {
     const profile = useUserStore((s) => s.profile);
     const org = useUserStore((s) => s.org);
     const customers = useUserStore((s) => s.customers);
+    const offlineMode = useUserStore((s) => s.offlineMode);
+    const setOfflineMode = useUserStore((s) => s.setOfflineMode);
+    const themed = useThemedStyles();
     const common = useCommonStyles();
 
     const createdAt = profile?.created_at
@@ -81,12 +97,26 @@ export default function About() {
                         />
                     ))
                 )}
+                <Button
+                    title="Report a bug or issue"
+                    onPress={() => alert('not implemented yet :/')}
+                />
+            </Card>
+
+            <Card>
+                <Card.Title>Session Info</Card.Title>
+                <Card.Divider width={1} />
+                <View style={styles.row}>
+                    <Text style={themed.label}>Offline mode</Text>
+                    <Switch value={offlineMode} onValueChange={setOfflineMode} />
+                </View>
             </Card>
 
             <Card>
                 <Card.Title>App Info</Card.Title>
                 <Card.Divider width={1} />
                 <Row label="Version" value={appVersion} />
+                <Row label="Created by" value={'Austin Jones'} />
                 <Button
                     type="outline"
                     title="Report a bug or issue"
@@ -94,6 +124,19 @@ export default function About() {
                     containerStyle={styles.issueButton}
                 />
             </Card>
+
+            {__DEV__ && (
+                <Card>
+                    <Card.Title>Dev Functions</Card.Title>
+                    <Card.Divider width={1} />
+                    <Button
+                        type="outline"
+                        title="Clear All Data"
+                        onPress={confirmReset}
+                        containerStyle={styles.issueButton}
+                    />
+                </Card>
+            )}
         </ScrollView>
     );
 }

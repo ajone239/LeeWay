@@ -1,25 +1,27 @@
 import { useAuthContext } from '@/hooks/use-auth-context';
 import AuthProvider from '@/providers/auth-provider';
 import { makeNavTheme, makeTheme } from '@/constants/theme';
-import { ThemeProvider } from '@rneui/themed';
+import { Text, ThemeProvider } from '@rneui/themed';
 import { Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
-import { SplashScreenController } from '@/components/splash-screen-controller';
 
 export function RootNavigator() {
-    const { isLoggedIn } = useAuthContext();
+    const { isLoggedIn, accessMode } = useAuthContext();
 
     return (
-        <Stack>
-            <Stack.Protected guard={isLoggedIn}>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            </Stack.Protected>
-            <Stack.Protected guard={!isLoggedIn}>
-                <Stack.Screen name="login" options={{ headerShown: false }} />
-            </Stack.Protected>
-            <Stack.Screen name="+not-found" />
-        </Stack>
+        <>
+            <Stack>
+                <Stack.Protected guard={isLoggedIn}>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                </Stack.Protected>
+                <Stack.Protected guard={!isLoggedIn}>
+                    <Stack.Screen name="login" options={{ headerShown: false }} />
+                </Stack.Protected>
+                <Stack.Screen name="+not-found" />
+            </Stack>
+            {__DEV__ && <Text style={{ textAlign: 'center' }}> {accessMode} </Text>}
+        </>
     );
 }
 
@@ -33,7 +35,6 @@ export default function RootLayout() {
         <ThemeProvider theme={theme}>
             <NavThemeProvider value={navTheme}>
                 <AuthProvider>
-                    <SplashScreenController />
                     <RootNavigator />
                 </AuthProvider>
             </NavThemeProvider>

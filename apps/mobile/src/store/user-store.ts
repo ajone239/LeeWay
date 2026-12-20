@@ -33,14 +33,14 @@ const userCreator: StateCreator<UserState, Middleware> = (set) => ({
         }),
     setOfflineMode: (isOffline) =>
         set(() => ({
-            offlineMode: isOffline,
+            offlineMode: isOffline
         })),
     reset: () =>
         set(() => ({
             profile: undefined,
             org: undefined,
             customers: [],
-            offlineMode: false,
+            offlineMode: false
         }))
 });
 
@@ -48,7 +48,7 @@ const partialize = (s: UserState) => ({
     profile: s.profile,
     org: s.org,
     customers: s.customers,
-    offlineMode: s.offlineMode,
+    offlineMode: s.offlineMode
 });
 
 export const useUserStore = create<UserState>()(

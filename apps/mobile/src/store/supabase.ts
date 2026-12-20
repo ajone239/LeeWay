@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sharedPersist } from './persist';
 import { Database } from '@leeway/common';
 import { AppState } from 'react-native';
+import { useUserStore } from './user-store';
 
 function requireEnv(name: string, value: string | undefined): string {
     if (!value) {
@@ -26,6 +27,7 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
 });
 
 AppState.addEventListener('change', (state) => {
+    if (useUserStore.getState().offlineMode) return;
     if (state === 'active') supabase.auth.startAutoRefresh();
     else supabase.auth.stopAutoRefresh();
 });
