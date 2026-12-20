@@ -1,15 +1,18 @@
 import { PropsWithChildren, useEffect, useState } from 'react';
-import { AuthContext } from '@/hooks/use-auth-context';
+import { Alert } from 'react-native';
+import { AccessMode, AuthContext } from '@/hooks/use-auth-context';
 import { supabase } from '@/store/supabase';
 import { useUserStore } from '@/store/user-store';
 import { useJobsStore } from '@/store/job-store';
 
 export default function AuthProvider({ children }: PropsWithChildren) {
     const [claims, setClaims] = useState<Record<string, any> | undefined | null>();
-    const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [accessMode, setAccessMode] = useState<AccessMode>('signedOut');
 
+    const profile = useUserStore((s) => s.profile);
     const resetProfile = useUserStore((s) => s.reset);
     const setInfo = useUserStore((s) => s.setInfo);
+    const offlineMode = useUserStore((s) => s.offlineMode);
     const setOfflineMode = useUserStore((s) => s.setOfflineMode);
 
     const resetJobs = useJobsStore((s) => s.reset);
@@ -17,14 +20,17 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
     useEffect(() => {
         const fetchClaims = async () => {
-            setIsLoading(true);
+            if (offlineMode) {
+                console.log('Skipped initial claims fetching due to offlineMode');
+                return;
+            }
 
             const { data, error } = await supabase.auth.getClaims();
 
             if (error?.name == 'AuthRetryableFetchError') {
-                console.error("Frick!");
+                console.warn('Failed to establish a connection with the server:', error);
+                Alert.alert('Offline', "Couldn't reach the server. Switching to offline mode.");
                 setOfflineMode(true);
-                setIsLoading(false);
                 return;
             }
 
@@ -34,7 +40,6 @@ export default function AuthProvider({ children }: PropsWithChildren) {
             }
 
             setClaims(data?.claims ?? null);
-            setIsLoading(false);
         };
 
         fetchClaims();
@@ -49,6 +54,11 @@ export default function AuthProvider({ children }: PropsWithChildren) {
                 resetJobs();
             }
 
+            if (offlineMode) {
+                console.log('Skipped subbed claims fetching due to offlineMode');
+                return;
+            }
+
             const { data } = await supabase.auth.getClaims();
             setClaims(data?.claims ?? null);
         });
@@ -56,7 +66,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         return () => {
             subscription?.unsubscribe();
         };
-    }, []);
+    }, [offlineMode]);
 
     useEffect(() => {
         let stale = false;
@@ -112,12 +122,31 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         };
     }, [claims]);
 
+    useEffect(() => {
+        if (claims != undefined && !offlineMode) {
+            setAccessMode('online');
+        } else if (profile) {
+            setAccessMode('offline');
+        } else {
+            setAccessMode('signedOut');
+        }
+    }, [claims, profile, offlineMode]);
+
+    useEffect(() => {
+        console.log('Access mode:', accessMode);
+    }, [accessMode]);
+
+    useEffect(() => {
+        if (offlineMode) supabase.auth.stopAutoRefresh();
+        else supabase.auth.startAutoRefresh();
+    }, [offlineMode]);
+
     return (
         <AuthContext.Provider
             value={{
                 claims,
-                isLoading,
-                isLoggedIn: claims != undefined
+                isLoggedIn: accessMode == 'online' || accessMode == 'offline',
+                accessMode
             }}
         >
             {children}

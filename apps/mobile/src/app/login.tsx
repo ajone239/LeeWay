@@ -17,11 +17,13 @@ export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
 
     const offlineMode = useUserStore((s) => s.offlineMode);
+    const setOfflineMode = useUserStore((s) => s.setOfflineMode);
 
     async function signInWithEmail() {
         setLoading(true);
         setError('');
 
+        setOfflineMode(false);
         const { error } = await supabase.auth.signInWithPassword({ email, password });
 
         if (error) setError(error.message);
@@ -33,12 +35,17 @@ export default function Login() {
             <Text h1 style={styles.title}>
                 Leeway
             </Text>
+            {offlineMode && (
+                <Text style={[common.errorText, styles.error]}>
+                    Failed attempting to connect to the server. A login attempt will attempt to
+                    reconnect.
+                </Text>
+            )}
             {!!error && (
                 <Text h4 style={[common.errorText, styles.error]}>
                     {error}
                 </Text>
             )}
-            {offlineMode && <Text>Offline...</Text>}
             {loading && <Text>Loading...</Text>}
             <Input
                 placeholder="email"
