@@ -44,8 +44,11 @@
     },
     "devDependencies": {
         "@react-native-community/cli": "21.1.2",
+        "@types/jest": "^30.0.0",
         "@types/react": "~19.3.0",
         "@types/react-native-vector-icons": "^6.4.18",
+        "jest": "~30.5.2",
+        "jest-expo": "~58.0.17",
         "react-test-renderer": "^19.3.0",
         "typescript": "~6.0.3"
     },
@@ -56,7 +59,24 @@
         "android": "expo run:android",
         "ios": "expo run:ios",
         "web": "expo start --web",
-        "lint": "expo lint"
+        "lint": "expo lint",
+        "test": "jest"
+    },
+    "jest": {
+        "preset": "jest-expo",
+        "setupFiles": [
+            "<rootDir>/jest.setup.ts"
+        ],
+        "moduleNameMapper": {
+            "^@/(.*)$": "<rootDir>/src/$1"
+        },
+        "transformIgnorePatterns": [
+            "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|standard-navigation|nitro-core|@leeway/.*)"
+        ],
+        "testPathIgnorePatterns": [
+            "/node_modules/",
+            "/__tests__/helpers/"
+        ]
     },
     "private": true
 }
