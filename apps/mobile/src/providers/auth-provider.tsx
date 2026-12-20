@@ -8,9 +8,11 @@ export default function AuthProvider({ children }: PropsWithChildren) {
     const [claims, setClaims] = useState<Record<string, any> | undefined | null>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
-    const resetJobs = useJobsStore((s) => s.reset);
     const resetProfile = useUserStore((s) => s.reset);
     const setInfo = useUserStore((s) => s.setInfo);
+    const setOfflineMode = useUserStore((s) => s.setOfflineMode);
+
+    const resetJobs = useJobsStore((s) => s.reset);
     const setJobs = useJobsStore((s) => s.setJobs);
 
     useEffect(() => {
@@ -19,8 +21,16 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
             const { data, error } = await supabase.auth.getClaims();
 
+            if (error?.name == 'AuthRetryableFetchError') {
+                console.error("Frick!");
+                setOfflineMode(true);
+                setIsLoading(false);
+                return;
+            }
+
             if (error) {
                 console.error('Error fetching claims:', error);
+                console.error(JSON.stringify(error, null, 2));
             }
 
             setClaims(data?.claims ?? null);
@@ -44,7 +54,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         });
 
         return () => {
-            subscription.unsubscribe();
+            subscription?.unsubscribe();
         };
     }, []);
 

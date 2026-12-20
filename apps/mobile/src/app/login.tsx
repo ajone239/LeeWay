@@ -1,5 +1,6 @@
 import { useCommonStyles } from '@/hooks/use-common-styles';
 import { supabase } from '@/store/supabase';
+import { useUserStore } from '@/store/user-store';
 import { Button, Input, Text } from '@rneui/themed';
 import { useRef, useState } from 'react';
 import { View, StyleSheet, TextInput } from 'react-native';
@@ -14,6 +15,8 @@ export default function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+
+    const offlineMode = useUserStore((s) => s.offlineMode);
 
     async function signInWithEmail() {
         setLoading(true);
@@ -35,6 +38,7 @@ export default function Login() {
                     {error}
                 </Text>
             )}
+            {offlineMode && <Text>Offline...</Text>}
             {loading && <Text>Loading...</Text>}
             <Input
                 placeholder="email"
