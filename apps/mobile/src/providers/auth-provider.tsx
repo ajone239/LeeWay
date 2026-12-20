@@ -1,13 +1,14 @@
 import { PropsWithChildren, useEffect, useState } from 'react';
 import { AuthContext } from '@/hooks/use-auth-context';
 import { supabase } from '@/store/supabase';
-import { Profile, Organization } from '@leeway/common';
+import { useUserStore } from '@/store/user-store';
 
 export default function AuthProvider({ children }: PropsWithChildren) {
     const [claims, setClaims] = useState<Record<string, any> | undefined | null>();
-    const [profile, setProfile] = useState<Profile | null>();
-    const [org, setOrg] = useState<Organization | null>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
+
+    const resetProfile = useUserStore((s) => s.reset);
+    const setInfo = useUserStore((s) => s.setInfo);
 
     useEffect(() => {
         const fetchClaims = async () => {
@@ -29,6 +30,11 @@ export default function AuthProvider({ children }: PropsWithChildren) {
             data: { subscription }
         } = supabase.auth.onAuthStateChange(async (event, _session) => {
             console.log('Auth state changed:', { event });
+
+            if (event === 'SIGNED_OUT') {
+                resetProfile();
+            }
+
             const { data } = await supabase.auth.getClaims();
             setClaims(data?.claims ?? null);
         });
@@ -42,14 +48,12 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         let stale = false;
         const fetchProfile = async () => {
             if (!claims) {
-                setProfile(null);
-                setOrg(null);
                 return;
             }
 
             const { data, error } = await supabase
                 .from('profiles')
-                .select('*, organizations(*)')
+                .select('*, org:organizations(*, customers(*))')
                 .eq('id', claims.sub)
                 .single();
 
@@ -60,16 +64,15 @@ export default function AuthProvider({ children }: PropsWithChildren) {
                     `Failed to grab profile due to: ${error?.message ?? 'unknown error'}`
                 );
 
-                setProfile(null);
-                setOrg(null);
                 return;
             }
 
-            const profile = data as Profile;
-            const org = data.organizations as Organization;
+            const {
+                org: { customers, ...org },
+                ...profile
+            } = data;
 
-            setOrg(org);
-            setProfile(profile);
+            setInfo(profile, org, customers);
         };
 
         fetchProfile();
@@ -83,8 +86,6 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         <AuthContext.Provider
             value={{
                 claims,
-                profile,
-                org,
                 isLoading,
                 isLoggedIn: claims != undefined
             }}

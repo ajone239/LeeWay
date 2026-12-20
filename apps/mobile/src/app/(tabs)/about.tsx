@@ -1,11 +1,9 @@
 import SignOutButton from '@/components/sign-out-button';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCommonStyles } from '@/hooks/use-common-styles';
-import { supabase } from '@/store/supabase';
+import { useUserStore } from '@/store/user-store';
 import type { Customer } from '@leeway/common';
 import { Button, Card, Divider, makeStyles, Text } from '@rneui/themed';
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
-import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 const ISSUE_URL = 'https://github.com/ajone239/LeeWay/issues/new?template=Blank+issue';
@@ -43,36 +41,14 @@ function CustomerRow({ customer, last }: { customer: Customer; last: boolean }) 
 }
 
 export default function About() {
-    const { profile, org } = useAuthContext();
+    const profile = useUserStore((s) => s.profile);
+    const org = useUserStore((s) => s.org);
+    const customers = useUserStore((s) => s.customers);
     const common = useCommonStyles();
-
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [customers, setCustomers] = useState<Customer[]>([]);
 
     const createdAt = profile?.created_at
         ? new Date(profile.created_at).toLocaleDateString()
         : null;
-
-    useEffect(() => {
-        let stale = false;
-        const fetchCust = async () => {
-            setLoading(true);
-            const { data, error } = await supabase.from('customers').select('*');
-            if (stale) {
-                setLoading(false);
-                return;
-            }
-
-            if (error) setError(error.message);
-            setCustomers(data ?? []);
-            setLoading(false);
-        };
-        fetchCust();
-        return () => {
-            stale = true;
-        };
-    }, []);
 
     return (
         <ScrollView style={common.screen}>
@@ -92,21 +68,17 @@ export default function About() {
             <Card>
                 <Card.Title>Customers</Card.Title>
                 <Card.Divider width={1} />
-                {loading ? (
-                    <View style={styles.center}>
-                        <Text>Loading...</Text>
-                    </View>
-                ) : !!error ? (
-                    <View style={styles.center}>
-                        <Text>Error: {error}</Text>
-                    </View>
-                ) : !customers.length ? (
+                {!customers?.length ? (
                     <View style={styles.center}>
                         <Text>No Customers :(</Text>
                     </View>
                 ) : (
                     customers.map((customer, i) => (
-                        <CustomerRow key={i} customer={customer} last={i == customers.length - 1} />
+                        <CustomerRow
+                            key={i}
+                            customer={customer}
+                            last={i == customers?.length - 1}
+                        />
                     ))
                 )}
             </Card>
