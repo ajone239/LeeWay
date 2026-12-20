@@ -2,30 +2,102 @@ import { Job, JobInsert, Task, TaskInsert } from '@leeway/common';
 import { create, StateCreator } from 'zustand';
 import { Middleware, sharedStorage } from './persist';
 import { persist } from 'zustand/middleware';
+import { pullLocalJobs, supabase } from './supabase';
 
-type LocalTask = Task & { creator: { name: string } };
-type LocalJob = Job & { tasks: LocalTask[]; creator: { name: string } };
-type IddJobInsert = JobInsert & { id: string };
+export type LocalTask = Task & { creator: { name: string } };
+export type LocalJob = Job & { tasks: LocalTask[]; creator: { name: string } };
+export type IddJobInsert = JobInsert & { id: string };
+export type IddTaskInsert = TaskInsert & { id: string };
 
 type JobEdit = {
     jobId: string;
     jobInsert?: IddJobInsert;
-    taskInserts: TaskInsert[];
+    taskInserts: IddTaskInsert[];
 };
+
+export function jobEditToLocalJob(creatorName: string, edit: JobEdit): LocalJob | undefined {
+    const job = edit.jobInsert;
+    if (!job) return undefined;
+
+    const creator = { name: creatorName };
+    const now = new Date().toISOString();
+
+    return {
+        closed_at: null,
+        closed_by: null,
+        job_number: null,
+        revision: 0,
+        state: 'new',
+        created_at: now,
+        ...job,
+        creator,
+        tasks: edit.taskInserts.map((t, i) => ({
+            created_at: now,
+            ...t,
+            id: t.id ?? `${job.id}:task:${i}`,
+            creator
+        }))
+    };
+}
+
+/** Push each edit to the server. Returns the edits (or remainders) that failed. */
+async function pushEdits(edits: JobEdit[]): Promise<JobEdit[]> {
+    const failedEdits: JobEdit[] = [];
+
+    for (const edit of edits) {
+        if (edit.jobInsert) {
+            const { error: jobError } = await supabase
+                .from('jobs')
+                .upsert(
+                    { ...edit.jobInsert, state: 'open' },
+                    { onConflict: 'id', ignoreDuplicates: true }
+                );
+            if (jobError) {
+                console.error(`Failed to insert job [${edit.jobId}] due to:`, jobError);
+                failedEdits.push(edit);
+                continue;
+            }
+        }
+
+        if (edit.taskInserts.length == 0) continue;
+
+        const { error: tasksError } = await supabase
+            .from('tasks')
+            .upsert(edit.taskInserts, { onConflict: 'id', ignoreDuplicates: true });
+
+        if (tasksError) {
+            console.error(`Failed to insert tasks for job [${edit.jobId}] due to:`, tasksError);
+            failedEdits.push({ ...edit, jobInsert: undefined });
+            continue;
+        }
+    }
+
+    if (failedEdits.length > 0) {
+        console.warn(`${failedEdits.length} of ${edits.length} syncs failed.`);
+    }
+
+    return failedEdits;
+}
 
 type JobsState = {
     jobsById: Record<string, LocalJob>;
     outbox: JobEdit[];
+    failedOutbox: JobEdit[];
+    flushing: boolean;
     setJobs: (jobs: LocalJob[]) => void;
     addJobs: (jobs: LocalJob[]) => void;
     queueJob: (job: IddJobInsert) => void;
-    queueTask: (task: TaskInsert) => void;
+    queueTask: (task: IddTaskInsert) => void;
+    flushQueue: () => Promise<void>;
+    flushFailed: () => Promise<void>;
     reset: () => void;
 };
 
-const jobsCreator: StateCreator<JobsState, Middleware> = (set) => ({
+const jobsCreator: StateCreator<JobsState, Middleware> = (set, get) => ({
     jobsById: {},
     outbox: [],
+    failedOutbox: [],
+    flushing: false,
     setJobs: (jobs) =>
         set(() => ({
             jobsById: {
@@ -66,16 +138,60 @@ const jobsCreator: StateCreator<JobsState, Middleware> = (set) => ({
                 outbox: [...s.outbox.filter((j) => j.jobId != next.jobId), next]
             };
         }),
+    flushQueue: async (): Promise<void> => {
+        if (get().flushing) return;
+        set(() => ({ flushing: true }));
+        try {
+            const failedEdits = await pushEdits(get().outbox);
+            await pullJobs(get().addJobs);
+
+            // TODO(#77): this overwrites entries queued mid-flush;
+            //            only drop the processed snapshot.
+            set((s) => ({
+                outbox: [],
+                failedOutbox: [...s.failedOutbox, ...failedEdits]
+            }));
+        } finally {
+            set(() => ({ flushing: false }));
+        }
+    },
+    flushFailed: async (): Promise<void> => {
+        if (get().flushing) return;
+        set(() => ({ flushing: true }));
+        try {
+            const failedEdits = await pushEdits(get().failedOutbox);
+            await pullJobs(get().addJobs);
+
+            // Safe to overwrite: only flushes add to failedOutbox, and they share the lock.
+            set(() => ({ failedOutbox: failedEdits }));
+        } finally {
+            set(() => ({ flushing: false }));
+        }
+    },
     reset: () =>
         set(() => ({
             jobsById: {},
-            outbox: []
+            outbox: [],
+            failedOutbox: []
         }))
 });
 
+async function pullJobs(addJobs: (jobs: LocalJob[]) => void) {
+    const { data, error } = await pullLocalJobs();
+
+    if (error) {
+        console.error(`Failed to pull jobs due to:`, error);
+    }
+
+    if (data) {
+        addJobs(data);
+    }
+}
+
 const partialize = (s: JobsState) => ({
     jobsById: s.jobsById,
-    outbox: s.outbox
+    outbox: s.outbox,
+    failedOutbox: s.failedOutbox
 });
 
 export const useJobsStore = create<JobsState>()(

@@ -1,6 +1,8 @@
 import SignOutButton from '@/components/sign-out-button';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCommonStyles } from '@/hooks/use-common-styles';
 import { useJobsStore } from '@/store/job-store';
+import { pullLocalJobs } from '@/store/supabase';
 import { useUserStore } from '@/store/user-store';
 import type { Customer } from '@leeway/common';
 import { Button, Card, Divider, makeStyles, Switch, Text } from '@rneui/themed';
@@ -59,6 +61,11 @@ export default function About() {
     const customers = useUserStore((s) => s.customers);
     const offlineMode = useUserStore((s) => s.offlineMode);
     const setOfflineMode = useUserStore((s) => s.setOfflineMode);
+    const outboxCount = useJobsStore((s) => s.outbox.length);
+    const failedCount = useJobsStore((s) => s.failedOutbox.length);
+    const flushing = useJobsStore((s) => s.flushing);
+    const flushFailed = useJobsStore((s) => s.flushFailed);
+    const { accessMode } = useAuthContext();
     const themed = useThemedStyles();
     const common = useCommonStyles();
 
@@ -108,8 +115,23 @@ export default function About() {
                 <Card.Divider width={1} />
                 <View style={styles.row}>
                     <Text style={themed.label}>Offline mode</Text>
+                    {/*
+                     * NOTE: this has alot of effects in auth-provider:
+                     * - causing reconnect
+                     * - causing queue flushing
+                     */}
                     <Switch value={offlineMode} onValueChange={setOfflineMode} />
                 </View>
+                <Row label="Outbox" value={String(outboxCount)} />
+                <Row label="Failed outbox" value={String(failedCount)} />
+                <Button
+                    type="outline"
+                    title="Retry failed"
+                    disabled={accessMode != 'online'}
+                    loading={flushing}
+                    onPress={flushFailed}
+                    containerStyle={styles.issueButton}
+                />
             </Card>
 
             <Card>
@@ -133,6 +155,17 @@ export default function About() {
                         type="outline"
                         title="Clear All Data"
                         onPress={confirmReset}
+                        containerStyle={styles.issueButton}
+                    />
+                    <Button
+                        type="outline"
+                        title="Clear and repull Jobs"
+                        onPress={async () => {
+                            useJobsStore.getState().reset();
+                            const { data, error } = await pullLocalJobs();
+                            if (error) console.error(`Failed to pull jobs due to:`, error);
+                            if (data) useJobsStore.getState().addJobs(data);
+                        }}
                         containerStyle={styles.issueButton}
                     />
                 </Card>

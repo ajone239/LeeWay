@@ -1,6 +1,6 @@
 import { JobList } from '@/components/job-list';
 import { useJobsStore } from '@/store/job-store';
-import { supabase } from '@/store/supabase';
+import { pullLocalJobs } from '@/store/supabase';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
@@ -13,14 +13,7 @@ export default function Closed() {
 
     const load = useCallback(async () => {
         setLoading(true);
-        const { data, error } = await supabase.from('jobs').select(`
-                    *,
-                    creator:profiles!jobs_created_by_fkey(name),
-                    tasks(
-                        *,
-                        creator:profiles!tasks_created_by_fkey(name)
-                    )
-                    `);
+        const { data, error } = await pullLocalJobs();
         setError(error?.message ?? '');
         addJobs(data ?? []);
         setLoading(false);

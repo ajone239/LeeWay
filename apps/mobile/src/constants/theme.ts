@@ -65,7 +65,7 @@ const darkColors = {
     error: '#F87171'
 };
 
-const radius = { sm: 8, md: 12 };
+export const radius = { sm: 8, md: 12 };
 
 // Navigation theme (headers, tab bars, screen backgrounds) from the same palette.
 export const makeNavTheme = (mode: ThemeMode) => {
@@ -157,6 +157,13 @@ export const makeTheme = (mode: ThemeMode) =>
             Switch: {
                 color: 'primary'
             },
+            Overlay: (_props, theme) => ({
+                overlayStyle: {
+                    borderRadius: radius.md,
+                    backgroundColor: theme.colors.white,
+                    padding: 20
+                }
+            }),
             Dialog: (_props, theme) => ({
                 overlayStyle: {
                     borderRadius: radius.md,

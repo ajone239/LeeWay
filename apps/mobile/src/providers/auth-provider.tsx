@@ -1,7 +1,7 @@
 import { PropsWithChildren, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { AccessMode, AuthContext } from '@/hooks/use-auth-context';
-import { supabase } from '@/store/supabase';
+import { pullAllData, supabase } from '@/store/supabase';
 import { useUserStore } from '@/store/user-store';
 import { useJobsStore } from '@/store/job-store';
 
@@ -16,12 +16,14 @@ export default function AuthProvider({ children }: PropsWithChildren) {
     const setOfflineMode = useUserStore((s) => s.setOfflineMode);
 
     const resetJobs = useJobsStore((s) => s.reset);
-    const setJobs = useJobsStore((s) => s.setJobs);
+    const addJobs = useJobsStore((s) => s.addJobs);
+    const flushQueue = useJobsStore((s) => s.flushQueue);
 
     useEffect(() => {
         const fetchClaims = async () => {
             if (offlineMode) {
                 console.log('Skipped initial claims fetching due to offlineMode');
+                setClaims(null);
                 return;
             }
 
@@ -56,6 +58,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
             if (offlineMode) {
                 console.log('Skipped subbed claims fetching due to offlineMode');
+                setClaims(null);
                 return;
             }
 
@@ -75,26 +78,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
                 return;
             }
 
-            const { data, error } = await supabase
-                .from('profiles')
-                .select(
-                    `
-                        *,
-                        org:organizations(
-                            *,
-                            customers(*),
-                            jobs!jobs_org_id_fkey(
-                                *,
-                                creator:profiles!jobs_created_by_fkey(name),
-                                tasks(
-                                    *,
-                                    creator:profiles!tasks_created_by_fkey(name)
-                                )
-                            )
-                        )`
-                )
-                .eq('id', claims.sub)
-                .single();
+            const { data, error } = await pullAllData(claims.sub);
 
             if (stale) return;
 
@@ -111,7 +95,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
                 ...profile
             } = data;
 
-            setJobs(jobs);
+            addJobs(jobs);
             setInfo(profile, org, customers);
         };
 
@@ -134,6 +118,14 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
     useEffect(() => {
         console.log('Access mode:', accessMode);
+
+        if (accessMode == 'online') {
+            // saves a sub
+            if (useJobsStore.getState().outbox.length > 0) {
+                console.log('Flushing from coming online');
+                flushQueue();
+            }
+        }
     }, [accessMode]);
 
     useEffect(() => {

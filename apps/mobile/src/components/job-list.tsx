@@ -9,6 +9,8 @@ type JobListProps = {
     error?: string;
     onRefresh?: () => void;
     onPressJob: (job: Job) => void;
+    /** Ids of jobs with edits in the failed outbox. */
+    failedIds?: Set<string>;
 };
 
 const stateBadge: Record<JobState, 'primary' | 'warning' | 'success'> = {
@@ -21,19 +23,35 @@ export function formatDate(iso: string | null): string {
     return iso ? new Date(iso).toLocaleDateString() : '';
 }
 
-function JobRow({ job, onPress }: { job: Job; onPress: (job: Job) => void }) {
+function JobStateBadge({ job, failed }: { job: Job; failed?: boolean }) {
+    return failed ? (
+        <Badge value="failed" status="error" />
+    ) : (
+        <Badge value={job.state} status={stateBadge[job.state]} />
+    );
+}
+
+function JobRow({
+    job,
+    failed,
+    onPress
+}: {
+    job: Job;
+    failed: boolean;
+    onPress: (job: Job) => void;
+}) {
     const date = job.state === 'closed' ? job.closed_at : job.created_at;
 
     return (
         <ListItem bottomDivider onPress={() => onPress(job)}>
             <ListItem.Content>
                 <ListItem.Title>
-                    #{job.job_number} · {job.client_address}
+                    {!!job.job_number ? `#${job.job_number}` : 'NEW'} · {job.client_address}
                 </ListItem.Title>
                 <ListItem.Subtitle numberOfLines={1}>{job.description}</ListItem.Subtitle>
             </ListItem.Content>
             <View style={styles.meta}>
-                <Badge value={job.state} status={stateBadge[job.state]} />
+                <JobStateBadge job={job} failed={failed} />
                 <Text style={styles.date}>{formatDate(date)}</Text>
             </View>
             <ListItem.Chevron />
@@ -41,7 +59,14 @@ function JobRow({ job, onPress }: { job: Job; onPress: (job: Job) => void }) {
     );
 }
 
-export function JobList({ jobs, loading = false, error, onRefresh, onPressJob }: JobListProps) {
+export function JobList({
+    jobs,
+    loading = false,
+    error,
+    onRefresh,
+    onPressJob,
+    failedIds
+}: JobListProps) {
     const common = useCommonStyles();
 
     if (error) {
@@ -66,7 +91,9 @@ export function JobList({ jobs, loading = false, error, onRefresh, onPressJob }:
             contentInsetAdjustmentBehavior="automatic"
             data={jobs}
             keyExtractor={(job) => job.id}
-            renderItem={({ item }) => <JobRow job={item} onPress={onPressJob} />}
+            renderItem={({ item }) => (
+                <JobRow job={item} failed={!!failedIds?.has(item.id)} onPress={onPressJob} />
+            )}
             refreshing={loading}
             onRefresh={onRefresh}
             ListEmptyComponent={
