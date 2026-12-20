@@ -31,3 +31,38 @@ AppState.addEventListener('change', (state) => {
     if (state === 'active') supabase.auth.startAutoRefresh();
     else supabase.auth.stopAutoRefresh();
 });
+
+export function pullLocalJobs() {
+    // pull
+    return supabase.from('jobs').select(`
+        *,
+        creator:profiles!jobs_created_by_fkey(name),
+        tasks(
+            *,
+            creator:profiles!tasks_created_by_fkey(name)
+        )
+    `);
+}
+
+export function pullAllData(id: string) {
+    return supabase
+        .from('profiles')
+        .select(
+            `
+            *,
+            org:organizations(
+                *,
+                customers(*),
+                jobs!jobs_org_id_fkey(
+                    *,
+                    creator:profiles!jobs_created_by_fkey(name),
+                    tasks(
+                        *,
+                        creator:profiles!tasks_created_by_fkey(name)
+                    )
+                )
+            )`
+        )
+        .eq('id', id)
+        .single();
+}

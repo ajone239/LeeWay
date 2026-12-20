@@ -1,14 +1,11 @@
 import { formatDate } from '@/components/job-list';
 import { useCommonStyles } from '@/hooks/use-common-styles';
-import { Customer, Job, Task } from '@leeway/common';
+import { LocalJob } from '@/store/job-store';
+import { Customer } from '@leeway/common';
 import { Badge, ListItem, Text } from '@rneui/themed';
 import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-
-// TODO(ajone239) this is temprorary
-type LocalTask = Task & { creator: { name: string } };
-type LocalJob = Job & { tasks: LocalTask[]; creator: { name: string } };
 
 type JobDetailProps = {
     job?: LocalJob;
@@ -16,6 +13,8 @@ type JobDetailProps = {
     error?: string;
     /** Route-specific actions, rendered under the header. */
     actions?: ReactNode;
+    /** The job has edits in the failed outbox. */
+    failed?: boolean;
 };
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
@@ -28,9 +27,9 @@ function Field({ label, value }: { label: string; value: string | null | undefin
     );
 }
 
-export function JobDetail({ job, customer, error, actions }: JobDetailProps) {
+export function JobDetail({ job, customer, error, actions, failed }: JobDetailProps) {
     const common = useCommonStyles();
-    const title = job ? `Job #${job.job_number}` : 'Job';
+    const title = !!job?.job_number ? `Job #${job.job_number}` : 'NEW Job';
 
     if (error || !job) {
         return (
@@ -50,7 +49,7 @@ export function JobDetail({ job, customer, error, actions }: JobDetailProps) {
             <Stack.Screen options={{ title }} />
             <View style={styles.header}>
                 <Text h4>{job.client_address}</Text>
-                <Badge value={job.state} />
+                {failed ? <Badge value="failed" status="error" /> : <Badge value={job.state} />}
             </View>
 
             {actions}

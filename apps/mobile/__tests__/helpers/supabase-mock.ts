@@ -35,7 +35,14 @@ export const supabaseMock = {
     from: jest.fn()
 };
 
-export const supabaseModule = { supabase: supabaseMock };
+export const pullAllDataMock = jest.fn();
+export const pullLocalJobsMock = jest.fn();
+
+export const supabaseModule = {
+    supabase: supabaseMock,
+    pullAllData: pullAllDataMock,
+    pullLocalJobs: pullLocalJobsMock
+};
 
 export function resetSupabaseMock() {
     subscriptions = [];
@@ -44,6 +51,14 @@ export function resetSupabaseMock() {
         fn.mockReset();
     }
     supabaseMock.from.mockReset();
+    pullAllDataMock.mockReset();
+    pullLocalJobsMock.mockReset();
+
+    // Route through the profiles chain so profileOk/profileFail keep driving it.
+    pullAllDataMock.mockImplementation((id: string) =>
+        supabaseMock.from('profiles').select('*').eq('id', id).single()
+    );
+    pullLocalJobsMock.mockResolvedValue({ data: [], error: null });
 
     supabaseMock.from.mockImplementation(() => profileQuery);
     profileQuery.select.mockImplementation(() => profileQuery);
