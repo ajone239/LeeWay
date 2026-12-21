@@ -1,8 +1,8 @@
-import { formatDate } from '@/components/job-list';
+import { formatDate, JobStateBadge } from '@/components/job-list';
 import { useCommonStyles } from '@/hooks/use-common-styles';
 import { LocalJob } from '@/store/job-store';
 import { Customer } from '@leeway/common';
-import { Badge, ListItem, Text } from '@rneui/themed';
+import { ListItem, Text } from '@rneui/themed';
 import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
@@ -49,7 +49,7 @@ export function JobDetail({ job, customer, error, actions, failed }: JobDetailPr
             <Stack.Screen options={{ title }} />
             <View style={styles.header}>
                 <Text h4>{job.client_address}</Text>
-                {failed ? <Badge value="failed" status="error" /> : <Badge value={job.state} />}
+                <JobStateBadge job={job} failed={failed} />
             </View>
 
             {actions}
