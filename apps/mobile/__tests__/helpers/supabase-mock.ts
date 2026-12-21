@@ -24,6 +24,19 @@ const profileQuery = {
     single: jest.fn()
 };
 
+type UpsertTable = 'jobs' | 'tasks';
+
+/** `from('jobs' | 'tasks').upsert(...)`; every other table gets the profiles chain. */
+const tableQueries: Record<UpsertTable, { upsert: jest.Mock }> = {
+    jobs: { upsert: jest.fn() },
+    tasks: { upsert: jest.fn() }
+};
+
+export const upsertMock: Record<UpsertTable, jest.Mock> = {
+    jobs: tableQueries.jobs.upsert,
+    tasks: tableQueries.tasks.upsert
+};
+
 export const supabaseMock = {
     auth: {
         getClaims: jest.fn(),
@@ -53,6 +66,8 @@ export function resetSupabaseMock() {
     supabaseMock.from.mockReset();
     pullAllDataMock.mockReset();
     pullLocalJobsMock.mockReset();
+    upsertMock.jobs.mockReset();
+    upsertMock.tasks.mockReset();
 
     // Route through the profiles chain so profileOk/profileFail keep driving it.
     pullAllDataMock.mockImplementation((id: string) =>
@@ -60,7 +75,11 @@ export function resetSupabaseMock() {
     );
     pullLocalJobsMock.mockResolvedValue({ data: [], error: null });
 
-    supabaseMock.from.mockImplementation(() => profileQuery);
+    supabaseMock.from.mockImplementation((table: string) =>
+        table === 'jobs' || table === 'tasks' ? tableQueries[table] : profileQuery
+    );
+    upsertOk('jobs');
+    upsertOk('tasks');
     profileQuery.select.mockImplementation(() => profileQuery);
     profileQuery.eq.mockImplementation(() => profileQuery);
 
@@ -115,6 +134,54 @@ export function profileOk(row: unknown) {
 
 export function profileFail(message = 'profile fetch failed') {
     profileQuery.single.mockResolvedValue({ data: null, error: { message } });
+}
+
+// --- deferred results ---
+
+export type Deferred<T> = {
+    promise: Promise<T>;
+    resolve: (value: T) => void;
+    reject: (reason: unknown) => void;
+};
+
+/** A promise the test settles by hand, to hold a request open mid-flush. */
+export function deferred<T>(): Deferred<T> {
+    let resolve!: (value: T) => void;
+    let reject!: (reason: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+    });
+    return { promise, resolve, reject };
+}
+
+type QueryResult = { data: unknown; error: { message: string } | null };
+
+// --- upserts: from('jobs' | 'tasks').upsert(rows, options) ---
+
+export function upsertOk(table: UpsertTable) {
+    upsertMock[table].mockResolvedValue({ data: null, error: null });
+}
+
+export function upsertFail(table: UpsertTable, message = `${table} upsert failed`) {
+    upsertMock[table].mockResolvedValue({ data: null, error: { message } });
+}
+
+/** The next upsert on `table` waits until the returned deferred is settled. */
+export function holdUpsert(table: UpsertTable): Deferred<QueryResult> {
+    const d = deferred<QueryResult>();
+    upsertMock[table].mockImplementationOnce(() => d.promise);
+    return d;
+}
+
+// --- pullLocalJobs ---
+
+export function pullJobsOk(rows: unknown[]) {
+    pullLocalJobsMock.mockResolvedValue({ data: rows, error: null });
+}
+
+export function pullJobsFail(message = 'pull failed') {
+    pullLocalJobsMock.mockResolvedValue({ data: null, error: { message } });
 }
 
 // --- onAuthStateChange ---
