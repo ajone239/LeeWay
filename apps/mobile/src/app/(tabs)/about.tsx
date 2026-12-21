@@ -3,7 +3,7 @@ import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCommonStyles } from '@/hooks/use-common-styles';
 import { useJobsStore } from '@/store/job-store';
 import { pullLocalJobs } from '@/store/supabase';
-import { useUserStore } from '@/store/user-store';
+import { selectRole, useUserStore } from '@/store/user-store';
 import type { Customer } from '@leeway/common';
 import { Button, Card, Divider, makeStyles, Switch, Text } from '@rneui/themed';
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
@@ -57,6 +57,7 @@ function CustomerRow({ customer, last }: { customer: Customer; last: boolean }) 
 
 export default function About() {
     const profile = useUserStore((s) => s.profile);
+    const role = useUserStore(selectRole);
     const org = useUserStore((s) => s.org);
     const customers = useUserStore((s) => s.customers);
     const offlineMode = useUserStore((s) => s.offlineMode);
@@ -166,6 +167,13 @@ export default function About() {
                             if (error) console.error(`Failed to pull jobs due to:`, error);
                             if (data) useJobsStore.getState().addJobs(data);
                         }}
+                        containerStyle={styles.issueButton}
+                    />
+                    <Button
+                        type="outline"
+                        title="Owner only test"
+                        disabled={role != 'owner'}
+                        onPress={() => Alert.alert('Owner', `Owner check passed (role: ${role})`)}
                         containerStyle={styles.issueButton}
                     />
                 </Card>
