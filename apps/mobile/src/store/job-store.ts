@@ -1,15 +1,16 @@
-import { Job, JobInsert, Task, TaskInsert } from '@leeway/common';
+import { Job, JobInsert, JobState, Task, TaskInsert } from '@leeway/common';
 import { create, StateCreator } from 'zustand';
 import { Middleware, sharedStorage } from './persist';
 import { persist } from 'zustand/middleware';
 import { pullLocalJobs, supabase } from './supabase';
 
-/** `unsynced` is set on tasks overlaid from the outbox, not yet on the server. */
 export type LocalTask = Task & { creator: { name: string }; unsynced?: boolean };
 export type LocalJob = Job & { tasks: LocalTask[]; creator: { name: string } };
 export type IddJobInsert = JobInsert & { id: string };
-/** `created_at` is stamped on the device when the task is made. */
 export type IddTaskInsert = TaskInsert & { id: string; created_at: string };
+export type JobCloseInfo = { state: JobState; id: string; closed_at: string; closed_by: string };
+
+let blahblahblah = 0;
 
 export type JobEdit = {
     jobId: string;
@@ -111,6 +112,7 @@ type JobsState = {
     setJobs: (jobs: LocalJob[]) => void;
     addJobs: (jobs: LocalJob[]) => void;
     queueJob: (job: IddJobInsert) => void;
+    closeJob: (job: JobCloseInfo) => string | null;
     queueTask: (task: IddTaskInsert) => void;
     flushQueue: () => Promise<void>;
     flushFailed: () => Promise<void>;
@@ -150,6 +152,17 @@ const jobsCreator: StateCreator<JobsState, Middleware> = (set, get) => ({
                       ]
                   }
         ),
+    closeJob: (closedInfo): string | null => {
+        // update & recieve affected row
+        console.log(`Closing ${closedInfo.id} with info:`, closedInfo);
+
+        // check error => report
+
+        // save new row
+
+        // success
+        return blahblahblah++ % 2 == 0 ? 'fuck you' : null;
+    },
     queueTask: (task) =>
         set((s) => {
             const prev = s.outbox.find((e) => e.jobId === task.job_id);

@@ -71,7 +71,6 @@ export default function Open() {
                     if (!offlineMode) {
                         await flushQueue();
                     }
-                    // TODO handle fail
                     router.push({ pathname: '/(tabs)/(open)/[id]', params: { id: job.id } });
                 }}
                 onDismiss={() => setNewJobOpen(false)}

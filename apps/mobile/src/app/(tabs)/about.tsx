@@ -2,6 +2,7 @@ import { NewCustomerModal } from '@/components/new-customer-modal';
 import SignOutButton from '@/components/sign-out-button';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCommonStyles } from '@/hooks/use-common-styles';
+import { alert } from '@/lib/alert';
 import { useJobsStore } from '@/store/job-store';
 import { insertCustomer, pullCustomers, pullLocalJobs } from '@/store/supabase';
 import { selectRole, useUserStore } from '@/store/user-store';
@@ -9,7 +10,7 @@ import type { Customer } from '@leeway/common';
 import { Button, Card, Divider, makeStyles, Switch, Text } from '@rneui/themed';
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
 import { useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 const ISSUE_URL = 'https://github.com/ajone239/LeeWay/issues/new?template=Blank+issue';
 
@@ -26,7 +27,7 @@ function resetAll() {
 }
 
 function confirmReset() {
-    Alert.alert('Reset', 'Are you sure you want to reset all data??', [
+    alert('Reset', 'Are you sure you want to reset all data??', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Reset', style: 'destructive', onPress: resetAll }
     ]);
@@ -41,7 +42,7 @@ async function addCustomer(name: string, description: string | null) {
 
     if (error) {
         console.error(`Failed to add customer [${name}] due to:`, error);
-        Alert.alert('Add customer failed', error.message, [
+        alert('Add customer failed', error.message, [
             { text: 'Discard', style: 'cancel' },
             { text: 'Retry', onPress: () => addCustomer(name, description) }
         ]);
@@ -203,7 +204,7 @@ export default function About() {
                         type="outline"
                         title="Owner only test"
                         disabled={role != 'owner'}
-                        onPress={() => Alert.alert('Owner', `Owner check passed (role: ${role})`)}
+                        onPress={() => alert('Owner', `Owner check passed (role: ${role})`)}
                         containerStyle={styles.issueButton}
                     />
                 </Card>
