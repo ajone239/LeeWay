@@ -62,6 +62,7 @@ export function NewJobModal({ isVisible, onAccept, onDismiss }: NewJobModalProps
                 />
                 <Input placeholder="job address" value={address} onChangeText={setAddress} />
                 <Input
+                    style={styles.description}
                     placeholder="description"
                     value={description}
                     onChangeText={setDescription}
@@ -92,5 +93,8 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-end',
         gap: 8,
         marginTop: 8
+    },
+    description: {
+        height: 60,
     }
 });
