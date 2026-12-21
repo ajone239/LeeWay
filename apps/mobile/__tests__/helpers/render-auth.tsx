@@ -1,5 +1,4 @@
 import { act } from 'react';
-import { Alert } from 'react-native';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { useAuthContext, type AccessMode, type AuthData } from '@/hooks/use-auth-context';
 import AuthProvider from '@/providers/auth-provider';
@@ -77,9 +76,4 @@ export async function waitFor(assertion: () => void, timeoutMs = 1000) {
             });
         }
     }
-}
-
-/** Silence and record Alert.alert. Restore with `jest.restoreAllMocks()`. */
-export function spyOnAlert() {
-    return jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 }
