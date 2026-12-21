@@ -95,6 +95,6 @@ const styles = StyleSheet.create({
         marginTop: 8
     },
     description: {
-        height: 60,
+        height: 60
     }
 });

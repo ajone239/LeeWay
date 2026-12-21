@@ -23,7 +23,7 @@ export function formatDate(iso: string | null): string {
     return iso ? new Date(iso).toLocaleDateString() : '';
 }
 
-function JobStateBadge({ job, failed }: { job: Job; failed?: boolean }) {
+export function JobStateBadge({ job, failed }: { job: Job; failed?: boolean }) {
     return failed ? (
         <Badge value="failed" status="error" />
     ) : (
