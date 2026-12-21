@@ -1,15 +1,39 @@
 import { JobDetail } from '@/components/job-detail';
+import { router } from 'expo-router';
 import { NewTaskModal } from '@/components/new-task-modal';
-import { jobEditToLocalJob, overlayJob, useJobsStore } from '@/store/job-store';
-import { useUserStore } from '@/store/user-store';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { JobCloseInfo, jobEditToLocalJob, overlayJob, useJobsStore } from '@/store/job-store';
+import { selectRole, useUserStore } from '@/store/user-store';
 import { Button, FAB } from '@rneui/themed';
 import { useLocalSearchParams } from 'expo-router';
+import { alert } from '@/lib/alert';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+
+async function tryCloseJob(closeInfo: JobCloseInfo) {
+    const error = useJobsStore.getState().closeJob(closeInfo);
+
+    if (!error) {
+        // success => go to /closed
+        router.push({ pathname: '/(tabs)/(closed)/closed' });
+        return;
+    }
+
+    console.error(`Didn't close job [${closeInfo.id}]:`, error);
+    // retry or stop
+    alert('Close job failed', error, [
+        { text: 'Discard', style: 'cancel' },
+        { text: 'Retry', onPress: () => tryCloseJob(closeInfo) }
+    ]);
+    // stop => return
+    return;
+}
 
 export default function OpenJobDetail() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const [newTaskOpen, setNewTaskOpen] = useState(false);
+
+    const { accessMode } = useAuthContext();
 
     const job = useJobsStore((s) => s.jobsById[id]);
     const outbox = useJobsStore((s) => s.outbox);
@@ -17,21 +41,23 @@ export default function OpenJobDetail() {
     const flushing = useJobsStore((s) => s.flushing);
     const queueTask = useJobsStore((s) => s.queueTask);
     const flushQueue = useJobsStore((s) => s.flushQueue);
-    const username = useUserStore((s) => s.profile?.name ?? 'No name');
     const offlineMode = useUserStore((s) => s.offlineMode);
+    const role = useUserStore(selectRole);
+    const username = useUserStore((s) => s.profile?.name ?? 'No name');
+    const userId = useUserStore((s) => s.profile?.id);
 
     const failed = useJobsStore((s) => s.failedOutbox.some((e) => e.jobId == id));
     const createFailed = useJobsStore((s) =>
         s.failedOutbox.some((e) => e.jobId == id && !!e.jobInsert)
     );
 
-    const showJob = useMemo(() => {
+    const [showJob, synced] = useMemo(() => {
         const edits = [...outbox, ...failedOutbox].filter((e) => e.jobId == id);
         const fullEdit = edits.find((e) => e.jobInsert);
         if (fullEdit) {
-            return jobEditToLocalJob(username, fullEdit);
+            return [jobEditToLocalJob(username, fullEdit), false];
         }
-        return overlayJob(job, edits, username);
+        return [overlayJob(job, edits, username), edits.length == 0];
     }, [job, outbox, failedOutbox, id, username]);
 
     const customer = useUserStore((s) =>
@@ -44,7 +70,37 @@ export default function OpenJobDetail() {
                 job={showJob}
                 customer={customer}
                 failed={failed}
-                actions={<Button title="Open action (placeholder)" onPress={() => {}} />}
+                actions={
+                    <Button
+                        disabled={
+                            role != 'owner' ||
+                            accessMode != 'online' ||
+                            !synced ||
+                            !showJob?.job_number // redundant but w/e
+                        }
+                        title="Close this Task"
+                        onPress={() => {
+                            if (!showJob || !userId) return;
+
+                            const update: JobCloseInfo = {
+                                id: showJob.id,
+                                state: 'closed',
+                                closed_at: new Date().toISOString(),
+                                closed_by: userId
+                            };
+
+                            tryCloseJob(update);
+                            alert(
+                                'Are you sure?',
+                                `Do you want to close job ${showJob.job_number}`,
+                                [
+                                    { text: 'Cancel', style: 'cancel' },
+                                    { text: 'Confirm', onPress: () => tryCloseJob(update) }
+                                ]
+                            );
+                        }}
+                    />
+                }
             />
             {showJob && (
                 <>

@@ -1,7 +1,7 @@
 import { PropsWithChildren, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { AccessMode, AuthContext } from '@/hooks/use-auth-context';
 import { pullAllData, supabase } from '@/store/supabase';
+import { alert } from '@/lib/alert';
 import { useUserStore } from '@/store/user-store';
 import { useJobsStore } from '@/store/job-store';
 
@@ -31,7 +31,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
             if (error?.name == 'AuthRetryableFetchError') {
                 console.warn('Failed to establish a connection with the server:', error);
-                Alert.alert('Offline', "Couldn't reach the server. Switching to offline mode.");
+                alert('Offline', "Couldn't reach the server. Switching to offline mode.");
                 setOfflineMode(true);
                 return;
             }

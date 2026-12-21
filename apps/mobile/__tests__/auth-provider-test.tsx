@@ -16,20 +16,22 @@ import {
     setOfflineMode,
     userState
 } from './helpers/stores';
-import { cleanupAuth, renderAuth, spyOnAlert, waitFor } from './helpers/render-auth';
+import { cleanupAuth, renderAuth, waitFor } from './helpers/render-auth';
+import { alert } from '@/lib/alert';
 import { AuthError } from '@supabase/supabase-js';
 
 jest.mock('@/store/supabase', () => require('./helpers/supabase-mock').supabaseModule);
+jest.mock('@/lib/alert', () => ({ alert: jest.fn() }));
 
 const { getClaims, startAutoRefresh, stopAutoRefresh } = supabaseMock.auth;
 const claims = { sub: 'user-1' };
 
-let alert: ReturnType<typeof spyOnAlert>;
+const alertMock = jest.mocked(alert);
 
 beforeEach(() => {
     resetSupabaseMock();
     resetStores();
-    alert = spyOnAlert();
+    alertMock.mockClear();
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -72,8 +74,11 @@ test('no server, cached profile: goes offline and alerts', async () => {
 
     const auth = await renderAuth();
 
-    await waitFor(() => expect(alert).toHaveBeenCalled());
-    expect(alert.mock.calls[0]?.[0]).toBe('Offline');
+    await waitFor(() => expect(alertMock).toHaveBeenCalled());
+    expect(alertMock).toHaveBeenCalledWith(
+        'Offline',
+        "Couldn't reach the server. Switching to offline mode."
+    );
     expect(userState().offlineMode).toBe(true);
     expect(auth.current.accessMode).toBe('offline');
     expect(auth.current.isLoggedIn).toBe(true);
@@ -120,8 +125,11 @@ test('no server, no profile: goes to login and tells the user it is offline', as
 
     const auth = await renderAuth();
 
-    await waitFor(() => expect(alert).toHaveBeenCalled());
-    expect(alert.mock.calls[0]?.[0]).toBe('Offline');
+    await waitFor(() => expect(alertMock).toHaveBeenCalled());
+    expect(alertMock).toHaveBeenCalledWith(
+        'Offline',
+        "Couldn't reach the server. Switching to offline mode."
+    );
     expect(userState().offlineMode).toBe(true);
     expect(auth.current.accessMode).toBe('signedOut');
     expect(auth.current.isLoggedIn).toBe(false);
