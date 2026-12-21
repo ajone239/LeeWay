@@ -14,7 +14,8 @@ async function tryCloseJob(closeInfo: JobCloseInfo) {
     const error = await useJobsStore.getState().closeJob(closeInfo);
 
     if (!error) {
-        // success => go to /closed
+        // success => pop the open stack, then go to /closed
+        router.dismissAll();
         router.push({ pathname: '/(tabs)/(closed)/closed' });
         return;
     }
@@ -76,6 +77,7 @@ export default function OpenJobDetail() {
                             role != 'owner' ||
                             accessMode != 'online' ||
                             !synced ||
+                            showJob?.state !== 'open' ||
                             !showJob?.job_number // redundant w/$synced but w/e
                         }
                         title="Close this Task"
@@ -90,13 +92,15 @@ export default function OpenJobDetail() {
                                 closed_by: userId
                             };
 
-                            tryCloseJob(update);
                             alert(
                                 'Are you sure?',
                                 `Do you want to close job ${showJob.job_number}`,
                                 [
                                     { text: 'Cancel', style: 'cancel' },
-                                    { text: 'Confirm', onPress: () => tryCloseJob(update) }
+                                    {
+                                        text: 'Confirm',
+                                        onPress: async () => await tryCloseJob(update)
+                                    }
                                 ]
                             );
                         }}
