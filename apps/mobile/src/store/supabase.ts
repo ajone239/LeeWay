@@ -66,3 +66,11 @@ export function pullAllData(id: string) {
         .eq('id', id)
         .single();
 }
+
+export function pullCustomers() {
+    return supabase.from('customers').select('*');
+}
+
+export function insertCustomer(orgId: string, name: string, description: string | null) {
+    return supabase.from('customers').insert({ org_id: orgId, name, description });
+}

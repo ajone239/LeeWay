@@ -54,7 +54,9 @@ export const pullLocalJobsMock = jest.fn();
 export const supabaseModule = {
     supabase: supabaseMock,
     pullAllData: pullAllDataMock,
-    pullLocalJobs: pullLocalJobsMock
+    pullLocalJobs: pullLocalJobsMock,
+    pullCustomers: jest.fn(),
+    insertCustomer: jest.fn()
 };
 
 export function resetSupabaseMock() {

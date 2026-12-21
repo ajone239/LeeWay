@@ -1,12 +1,14 @@
+import { NewCustomerModal } from '@/components/new-customer-modal';
 import SignOutButton from '@/components/sign-out-button';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useCommonStyles } from '@/hooks/use-common-styles';
 import { useJobsStore } from '@/store/job-store';
-import { pullLocalJobs } from '@/store/supabase';
+import { insertCustomer, pullCustomers, pullLocalJobs } from '@/store/supabase';
 import { selectRole, useUserStore } from '@/store/user-store';
 import type { Customer } from '@leeway/common';
 import { Button, Card, Divider, makeStyles, Switch, Text } from '@rneui/themed';
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
+import { useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 const ISSUE_URL = 'https://github.com/ajone239/LeeWay/issues/new?template=Blank+issue';
@@ -28,6 +30,27 @@ function confirmReset() {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Reset', style: 'destructive', onPress: resetAll }
     ]);
+}
+
+/** Insert a customer for the user's org, then repull customers. On failure, offer a retry. */
+async function addCustomer(name: string, description: string | null) {
+    const org = useUserStore.getState().org;
+    if (!org) return;
+
+    const { error } = await insertCustomer(org.id, name, description);
+
+    if (error) {
+        console.error(`Failed to add customer [${name}] due to:`, error);
+        Alert.alert('Add customer failed', error.message, [
+            { text: 'Discard', style: 'cancel' },
+            { text: 'Retry', onPress: () => addCustomer(name, description) }
+        ]);
+        return;
+    }
+
+    const { data, error: pullError } = await pullCustomers();
+    if (pullError) console.error(`Failed to pull customers due to:`, pullError);
+    if (data) useUserStore.getState().addCustomers(data);
 }
 
 function Row({ label, value }: { label: string; value?: string | null }) {
@@ -67,6 +90,7 @@ export default function About() {
     const flushing = useJobsStore((s) => s.flushing);
     const flushFailed = useJobsStore((s) => s.flushFailed);
     const { accessMode } = useAuthContext();
+    const [newCustomerOpen, setNewCustomerOpen] = useState(false);
     const themed = useThemedStyles();
     const common = useCommonStyles();
 
@@ -106,8 +130,14 @@ export default function About() {
                     ))
                 )}
                 <Button
-                    title="Report a bug or issue"
-                    onPress={() => alert('not implemented yet :/')}
+                    title="Add customer"
+                    disabled={role != 'owner' || accessMode != 'online'}
+                    onPress={() => setNewCustomerOpen(true)}
+                />
+                <NewCustomerModal
+                    isVisible={newCustomerOpen}
+                    onAccept={addCustomer}
+                    onDismiss={() => setNewCustomerOpen(false)}
                 />
             </Card>
 
