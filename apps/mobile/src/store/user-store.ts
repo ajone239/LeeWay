@@ -1,4 +1,4 @@
-import { Profile, Organization, Customer } from '@leeway/common';
+import { Profile, Organization, Customer, ProfileRole } from '@leeway/common';
 import { create, StateCreator } from 'zustand';
 import { Middleware, sharedStorage } from './persist';
 import { persist } from 'zustand/middleware';
@@ -59,3 +59,6 @@ export const useUserStore = create<UserState>()(
         version: 1
     })
 );
+
+/** The signed-in user's role; undefined until the profile is loaded. */
+export const selectRole = (s: UserState): ProfileRole | undefined => s.profile?.role;
