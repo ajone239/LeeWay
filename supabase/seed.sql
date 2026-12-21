@@ -84,6 +84,9 @@ insert into public.jobs (
   ('00000000-0000-0000-0000-00000000b104', '00000000-0000-0000-0000-00000000b000', '00000000-0000-0000-0000-00000000b100',
    '300 River Ave, Ste 2', 'Install ADA grab bars',     'open',   now() - interval '2 days',  null, '00000000-0000-0000-0000-00000000b001', null);
 
+-- revision: 0 = open, 1 = closed, n = n - 1 edits after close
+update public.jobs set revision = 1 where state = 'closed';
+
 -- Tasks (3-5 per job; mix of owner- and worker-created, matching the job's org)
 insert into public.tasks (job_id, description, created_by, created_at)
 select

@@ -1,3 +1,5 @@
+-- JOBS --
+
 create type public.job_state as enum ('new', 'open', 'closed');
 
 create table public.jobs (
@@ -26,10 +28,44 @@ create trigger "increment job number"
 
 alter table public.jobs enable row level security;
 
-create policy "org profiles access job" on public.jobs
-    for all
+create policy "org profiles read job" on public.jobs
+    for select
     to authenticated
     using (private.in_my_org(org_id));
+
+create policy "org profiles insert job" on public.jobs
+    for insert
+    to authenticated
+    with check (private.in_my_org(org_id));
+
+-- TODO: owners can reopen a closed job. The owner branch of `using` matches
+-- the closed row, and the member branch of `with check` accepts
+-- state in ('new', 'open') and revision = 0. Decide whether to allow or block it.
+create policy "org profiles update job" on public.jobs
+    for update
+    to authenticated
+    using (
+        (private.in_my_org(org_id)
+        and state in ('new', 'open')
+        and revision = 0)
+        or
+        (private.is_owner_of(org_id))
+    )
+    with check (
+        (private.in_my_org(org_id)
+        and state in ('new', 'open')
+        and revision = 0)
+        or
+        (
+        private.is_owner_of(org_id)
+        -- and revision = old.revision + 1
+        and state = 'closed'
+        and closed_at is not null
+        and closed_by is not null
+        )
+    );
+
+-- TASKS --
 
 create table public.tasks (
     id uuid primary key default gen_random_uuid(),
@@ -44,13 +80,25 @@ create index task_created_by_idx on public.tasks (created_by);
 
 alter table public.tasks enable row level security;
 
-create policy "org profile of job access task" on public.tasks
-    for all
+create policy "org profile of job read task" on public.tasks
+    for select
     to authenticated
     using (
         exists (
             select 1 from public.jobs j
             where j.id = job_id
                 and private.in_my_org(org_id)
+        )
+    );
+
+create policy "org profile of job insert task" on public.tasks
+    for insert
+    to authenticated
+    with check (
+        exists (
+            select 1 from public.jobs j
+            where j.id = job_id
+                and private.in_my_org(org_id)
+                and j.state in ('new', 'open')
         )
     );
