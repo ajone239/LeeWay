@@ -1,6 +1,11 @@
 import { act } from 'react';
 import type { Customer, Organization, Profile } from '@leeway/common';
-import { useJobsStore } from '@/store/job-store';
+import {
+    useJobsStore,
+    type IddJobInsert,
+    type IddTaskInsert,
+    type LocalJob
+} from '@/store/job-store';
 import { useUserStore } from '@/store/user-store';
 
 /*
@@ -70,5 +75,50 @@ export function makeProfileRow(
     return {
         ...profile,
         org: { ...org, customers: opts.customers ?? [], jobs: opts.jobs ?? [] }
+    };
+}
+
+export function makeJobInsert(overrides: Partial<IddJobInsert> = {}): IddJobInsert {
+    return {
+        id: 'job-1',
+        org_id: 'org-1',
+        created_by: 'user-1',
+        customer_id: 'customer-1',
+        client_address: '1 Main St',
+        description: 'Fix the sink',
+        state: 'new',
+        ...overrides
+    };
+}
+
+export function makeTaskInsert(overrides: Partial<IddTaskInsert> = {}): IddTaskInsert {
+    return {
+        id: 'task-1',
+        job_id: 'job-1',
+        created_by: 'user-1',
+        description: 'Replace the trap',
+        created_at: '2026-02-01T00:00:00Z',
+        ...overrides
+    };
+}
+
+/** A job as pulled from the server (synced, no unsynced tasks). */
+export function makeLocalJob(overrides: Partial<LocalJob> = {}): LocalJob {
+    return {
+        id: 'job-1',
+        org_id: 'org-1',
+        created_by: 'user-1',
+        customer_id: 'customer-1',
+        client_address: '1 Main St',
+        description: 'Fix the sink',
+        state: 'open',
+        job_number: 1,
+        revision: 0,
+        created_at: '2026-01-01T00:00:00Z',
+        closed_at: null,
+        closed_by: null,
+        creator: { name: 'Test User' },
+        tasks: [],
+        ...overrides
     };
 }
