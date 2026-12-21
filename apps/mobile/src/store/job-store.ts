@@ -4,22 +4,27 @@ import { Middleware, sharedStorage } from './persist';
 import { persist } from 'zustand/middleware';
 import { pullLocalJobs, supabase } from './supabase';
 
-export type LocalTask = Task & { creator: { name: string } };
+/** `unsynced` is set on tasks overlaid from the outbox, not yet on the server. */
+export type LocalTask = Task & { creator: { name: string }; unsynced?: boolean };
 export type LocalJob = Job & { tasks: LocalTask[]; creator: { name: string } };
 export type IddJobInsert = JobInsert & { id: string };
-export type IddTaskInsert = TaskInsert & { id: string };
+/** `created_at` is stamped on the device when the task is made. */
+export type IddTaskInsert = TaskInsert & { id: string; created_at: string };
 
-type JobEdit = {
+export type JobEdit = {
     jobId: string;
     jobInsert?: IddJobInsert;
     taskInserts: IddTaskInsert[];
 };
 
+function taskInsertToLocalTask(creatorName: string, t: IddTaskInsert): LocalTask {
+    return { ...t, creator: { name: creatorName }, unsynced: true };
+}
+
 export function jobEditToLocalJob(creatorName: string, edit: JobEdit): LocalJob | undefined {
     const job = edit.jobInsert;
     if (!job) return undefined;
 
-    const creator = { name: creatorName };
     const now = new Date().toISOString();
 
     return {
@@ -30,14 +35,33 @@ export function jobEditToLocalJob(creatorName: string, edit: JobEdit): LocalJob 
         state: 'new',
         created_at: now,
         ...job,
-        creator,
-        tasks: edit.taskInserts.map((t, i) => ({
-            created_at: now,
-            ...t,
-            id: t.id ?? `${job.id}:task:${i}`,
-            creator
-        }))
+        creator: { name: creatorName },
+        tasks: edit.taskInserts.map((t) => taskInsertToLocalTask(creatorName, t))
     };
+}
+
+/**
+ * Overlay pending edits for one job onto its cached copy.
+ * The job comes from `base`, or else from the edit holding its `jobInsert`.
+ * Pending tasks are appended, skipping ids the job already has.
+ * Only open (non-closed) jobs are overlaid; a closed job is returned as cached.
+ */
+export function overlayJob(
+    base: LocalJob | undefined,
+    edits: JobEdit[],
+    creatorName: string
+): LocalJob | undefined {
+    if (base?.state == 'closed') return base;
+
+    if (!base) return undefined;
+
+    const known = new Set(base.tasks.map((t) => t.id));
+    const pending = edits
+        .flatMap((e) => e.taskInserts)
+        .filter((t) => !known.has(t.id))
+        .map((t) => taskInsertToLocalTask(creatorName, t));
+
+    return pending.length == 0 ? base : { ...base, tasks: [...base.tasks, ...pending] };
 }
 
 /** Push each edit to the server. Returns the edits (or remainders) that failed. */

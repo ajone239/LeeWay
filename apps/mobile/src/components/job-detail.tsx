@@ -69,7 +69,10 @@ export function JobDetail({ job, customer, error, actions, failed }: JobDetailPr
                 job.tasks.map((task) => (
                     <ListItem key={task.id} bottomDivider>
                         <ListItem.Content>
-                            <ListItem.Title>{task.description}</ListItem.Title>
+                            <ListItem.Title>
+                                {task.description}
+                                {task.unsynced && ' *'}
+                            </ListItem.Title>
                             <ListItem.Subtitle>
                                 {task.creator?.name} · {formatDate(task.created_at)}
                             </ListItem.Subtitle>
