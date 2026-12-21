@@ -14,3 +14,8 @@ create policy "org profiles read customers" on public.customers
     for select
     to authenticated
     using (private.in_my_org(org_id));
+
+create policy "org owners add customers" on public.customers
+    for insert
+    to authenticated
+    with check (private.is_owner_of(org_id));
