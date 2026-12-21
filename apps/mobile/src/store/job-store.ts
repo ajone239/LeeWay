@@ -1,16 +1,20 @@
-import { Job, JobInsert, JobState, Task, TaskInsert } from '@leeway/common';
+import { Job, JobInsert, Task, TaskInsert } from '@leeway/common';
 import { create, StateCreator } from 'zustand';
 import { Middleware, sharedStorage } from './persist';
 import { persist } from 'zustand/middleware';
-import { pullLocalJobs, supabase } from './supabase';
+import { localJobSelectSchema, pullLocalJobs, supabase } from './supabase';
 
 export type LocalTask = Task & { creator: { name: string }; unsynced?: boolean };
 export type LocalJob = Job & { tasks: LocalTask[]; creator: { name: string } };
 export type IddJobInsert = JobInsert & { id: string };
 export type IddTaskInsert = TaskInsert & { id: string; created_at: string };
-export type JobCloseInfo = { state: JobState; id: string; closed_at: string; closed_by: string };
-
-let blahblahblah = 0;
+export type JobCloseInfo = {
+    state: 'closed';
+    id: string;
+    closed_at: string;
+    closed_by: string;
+    revision: number;
+};
 
 export type JobEdit = {
     jobId: string;
@@ -112,7 +116,7 @@ type JobsState = {
     setJobs: (jobs: LocalJob[]) => void;
     addJobs: (jobs: LocalJob[]) => void;
     queueJob: (job: IddJobInsert) => void;
-    closeJob: (job: JobCloseInfo) => string | null;
+    closeJob: (job: JobCloseInfo) => Promise<string | null>;
     queueTask: (task: IddTaskInsert) => void;
     flushQueue: () => Promise<void>;
     flushFailed: () => Promise<void>;
@@ -152,16 +156,24 @@ const jobsCreator: StateCreator<JobsState, Middleware> = (set, get) => ({
                       ]
                   }
         ),
-    closeJob: (closedInfo): string | null => {
-        // update & recieve affected row
-        console.log(`Closing ${closedInfo.id} with info:`, closedInfo);
+    closeJob: async (closedInfo): Promise<string | null> => {
+        const { data, error } = await supabase
+            .from('jobs')
+            .update(closedInfo)
+            .eq('id', closedInfo.id)
+            .select(localJobSelectSchema)
+            .single();
 
-        // check error => report
+        if (error) {
+            console.error(`Failed to close job [${closedInfo.id}]: `, error);
+            return error.message;
+        }
 
         // save new row
+        get().addJobs([data]);
 
         // success
-        return blahblahblah++ % 2 == 0 ? 'fuck you' : null;
+        return null;
     },
     queueTask: (task) =>
         set((s) => {

@@ -32,16 +32,20 @@ AppState.addEventListener('change', (state) => {
     else supabase.auth.stopAutoRefresh();
 });
 
+// Select shape for a LocalJob. `as const` keeps the literal type so
+// supabase-js can infer the result row type from it.
+export const localJobSelectSchema = `
+    *,
+    creator:profiles!jobs_created_by_fkey(name),
+    tasks(
+        *,
+        creator:profiles!tasks_created_by_fkey(name)
+    )
+` as const;
+
 export function pullLocalJobs() {
     // pull
-    return supabase.from('jobs').select(`
-        *,
-        creator:profiles!jobs_created_by_fkey(name),
-        tasks(
-            *,
-            creator:profiles!tasks_created_by_fkey(name)
-        )
-    `);
+    return supabase.from('jobs').select(localJobSelectSchema);
 }
 
 export function pullAllData(id: string) {
@@ -53,15 +57,8 @@ export function pullAllData(id: string) {
             org:organizations(
                 *,
                 customers(*),
-                jobs!jobs_org_id_fkey(
-                    *,
-                    creator:profiles!jobs_created_by_fkey(name),
-                    tasks(
-                        *,
-                        creator:profiles!tasks_created_by_fkey(name)
-                    )
-                )
-            )`
+                jobs!jobs_org_id_fkey(${localJobSelectSchema})
+            )` as const
         )
         .eq('id', id)
         .single();
