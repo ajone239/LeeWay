@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 async function tryCloseJob(closeInfo: JobCloseInfo) {
-    const error = useJobsStore.getState().closeJob(closeInfo);
+    const error = await useJobsStore.getState().closeJob(closeInfo);
 
     if (!error) {
         // success => go to /closed
@@ -76,7 +76,7 @@ export default function OpenJobDetail() {
                             role != 'owner' ||
                             accessMode != 'online' ||
                             !synced ||
-                            !showJob?.job_number // redundant but w/e
+                            !showJob?.job_number // redundant w/$synced but w/e
                         }
                         title="Close this Task"
                         onPress={() => {
@@ -86,6 +86,7 @@ export default function OpenJobDetail() {
                                 id: showJob.id,
                                 state: 'closed',
                                 closed_at: new Date().toISOString(),
+                                revision: showJob.revision + 1,
                                 closed_by: userId
                             };
 
