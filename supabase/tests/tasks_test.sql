@@ -1,9 +1,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 -- arrange (as postgres, RLS bypassed); helpers from 000_helpers.sql
--- fixed ids:  customers 2222…0a / 2222…0b,  jobs 3333…0a / 3333…0b,  tasks 4444…0a / 4444…0b
+-- fixed ids:  customers 2222…0a / 2222…0b,  jobs 3333…0a / 3333…0b / 3333…0c (org A, closed),  tasks 4444…0a / 4444…0b
 select tests.make_org('Test A');
 select tests.make_org('Test B');
 
@@ -18,6 +18,9 @@ insert into public.customers (id, org_id, name) values
 insert into public.jobs (id, customer_id, org_id, created_by, client_address, description) values
     ('33333333-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000a', tests.org_id('Test A'), tests.uid('a'), '', ''),
     ('33333333-0000-0000-0000-00000000000b', '22222222-0000-0000-0000-00000000000b', tests.org_id('Test B'), tests.uid('b'), '', '');
+
+insert into public.jobs (id, customer_id, org_id, created_by, client_address, description, state, revision, closed_at, closed_by) values
+    ('33333333-0000-0000-0000-00000000000c', '22222222-0000-0000-0000-00000000000a', tests.org_id('Test A'), tests.uid('a'), '', '', 'closed', 1, now(), tests.uid('a'));
 
 insert into public.tasks (id, job_id, description, created_by) values
     ('44444444-0000-0000-0000-00000000000a', '33333333-0000-0000-0000-00000000000a', 'a-task-1', tests.uid('a')),
@@ -72,10 +75,20 @@ select throws_ok(
     'user cannot add a task to another org job'
 );
 
--- updates (as org A user)
-select isnt_empty(
+select throws_ok(
+    format(
+        $$insert into public.tasks (job_id, description, created_by) values ('33333333-0000-0000-0000-00000000000c', 'x', %L)$$,
+        tests.uid('a')
+    ),
+    '42501',
+    'new row violates row-level security policy for table "tasks"',
+    'user cannot add a task to a closed job'
+);
+
+-- updates (as org A user): no update policy, so every update hits 0 rows
+select is_empty(
     $$update public.tasks set description = 'a-task-1 edited' where id = '44444444-0000-0000-0000-00000000000a' returning 1$$,
-    'user can update own org task'
+    'user cannot update own org task'
 );
 
 select is_empty(
@@ -83,10 +96,8 @@ select is_empty(
     'user cannot update another org task'
 );
 
-select throws_ok(
-    $$update public.tasks set job_id = '33333333-0000-0000-0000-00000000000b' where id = '44444444-0000-0000-0000-00000000000a'$$,
-    '42501',
-    'new row violates row-level security policy for table "tasks"',
+select is_empty(
+    $$update public.tasks set job_id = '33333333-0000-0000-0000-00000000000b' where id = '44444444-0000-0000-0000-00000000000a' returning 1$$,
     'user cannot move a task to another org job'
 );
 
