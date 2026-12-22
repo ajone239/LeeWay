@@ -172,6 +172,19 @@ const jobsCreator: StateCreator<JobsState, Middleware> = (set, get) => ({
         // save new row
         get().addJobs([data]);
 
+        const { data: mintData, error: mintError } = await supabase.functions.invoke(
+            'mint-job-pdf',
+            {
+                body: { jobId: closedInfo.id }
+            }
+        );
+
+        if (mintError) {
+            console.error(`Failed to close job [${closedInfo.id}]: `, mintError);
+        }
+
+        console.log('Minted pdf at: ', mintData);
+
         // success
         return null;
     },
