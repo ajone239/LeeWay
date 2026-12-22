@@ -61,6 +61,43 @@ export type Database = {
                     }
                 ];
             };
+            job_pdfs: {
+                Row: {
+                    job_id: string;
+                    org_id: string;
+                    path: string;
+                    rev: number;
+                };
+                ComputedFields: never;
+                Insert: {
+                    job_id: string;
+                    org_id: string;
+                    path: string;
+                    rev: number;
+                };
+                Update: {
+                    job_id?: string;
+                    org_id?: string;
+                    path?: string;
+                    rev?: number;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'job_pdfs_job_id_fkey';
+                        columns: ['job_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'jobs';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'job_pdfs_org_id_fkey';
+                        columns: ['org_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'organizations';
+                        referencedColumns: ['id'];
+                    }
+                ];
+            };
             jobs: {
                 Row: {
                     client_address: string;
